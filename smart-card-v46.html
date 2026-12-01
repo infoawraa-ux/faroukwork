@@ -1,0 +1,2843 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>الكارت الذكي | نظام الطوارئ والتتبع الذكي</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    html, body {
+      max-width: 100%;
+      width: 100%;
+      overflow-x: hidden;
+      overscroll-behavior-x: none;
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f6f4ef;
+      background-image:
+        radial-gradient(circle at 18% 10%, rgba(198, 156, 44, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 82% 90%, rgba(0, 84, 48, 0.08) 0%, transparent 45%);
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      position: relative;
+    }
+    input, select, textarea {
+      font-size: 16px !important;
+      max-width: 100%;
+    }
+    button, a {
+      touch-action: manipulation;
+    }
+    .font-heritage {
+      font-family: 'Amiri', 'Cairo', serif;
+    }
+    .ltr-num {
+      font-family: 'Inter', sans-serif;
+      direction: ltr;
+      display: inline-block;
+    }
+    .sadu-strip {
+      height: 8px;
+      background: repeating-linear-gradient(
+        90deg,
+        #002e1a 0px,
+        #002e1a 14px,
+        #c69c2c 14px,
+        #c69c2c 22px,
+        #7a1c18 22px,
+        #7a1c18 32px,
+        #f5eedc 32px,
+        #f5eedc 38px,
+        #c69c2c 38px,
+        #c69c2c 46px
+      );
+    }
+    .hp-trap {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+    .emergency-pulse {
+      animation: pulse-ring 2s infinite;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- الشريط الزخرفي العلوي -->
+  <div class="sadu-strip no-print"></div>
+
+  <!-- الشريط العلوي -->
+  <header class="bg-[#002e1a] text-white shadow-md sticky top-0 z-40 border-b-2 border-[#c69c2c] no-print">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-red-600 border border-[#e4c165] flex items-center justify-center shadow-inner" aria-label="هلال أحمر">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 fill-white" role="img" aria-hidden="true">
+            <path d="M14.5 3.5a8.5 8.5 0 1 0 6 14.5 7 7 0 0 1-6-14.5z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-sm sm:text-base leading-tight flex items-center gap-1.5">
+            <span>الكارت الذكي</span>
+            <span class="text-[#e4c165] text-xs font-heritage">| منقذ الحياة</span>
+          </h1>
+          <p class="text-[11px] text-emerald-100/85">كارت الطوارئ والتتبع الذكي | NFC &amp; QR</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <span id="syncBadge" class="hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold">
+          جاري الاتصال بـ Firebase...
+        </span>
+        
+        <select id="cardLangSelect" aria-label="اختيار لغة الكارت" class="text-xs bg-[#003b22] hover:bg-[#004729] text-[#f6e7bd] px-2.5 py-1.5 rounded-lg border border-[#c69c2c] font-bold cursor-pointer">
+          <option value="ar" selected>العربية</option>
+          <option value="en">English</option>
+          <option value="fr">Français</option>
+        </select>
+        <button id="quickTryCardBtn" type="button" class="text-xs bg-amber-500 hover:bg-amber-600 text-slate-950 px-2.5 sm:px-3 py-1.5 rounded-lg font-extrabold transition border border-[#e4c165] cursor-pointer">
+          تجربة كارت جديد مباشرة
+        </button>
+        <button id="toggleUserEditBtn" type="button" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 sm:px-3 py-1.5 rounded-lg font-bold transition border border-[#e4c165]/50 cursor-pointer">
+          تعديل بياناتي
+        </button>
+        <button id="toggleAdminBtn" type="button" class="text-xs bg-slate-900/80 hover:bg-slate-800 text-amber-200 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#c69c2c]/60 font-bold transition cursor-pointer">
+          الإدارة
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 space-y-6 overflow-x-hidden">
+
+    <!-- حقل مصيدة للروبوتات -->
+    <div class="hp-trap" aria-hidden="true">
+      <label for="botTrapField">Do not fill</label>
+      <input id="botTrapField" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+
+
+
+    <!-- تنبيه رابط غير صالح أو غير مخصص لكارت محدد -->
+    <section id="invalidLinkView" class="hidden bg-slate-900 text-white rounded-2xl p-8 shadow-xl border-2 border-[#c69c2c] text-center space-y-4">
+      <div class="text-5xl">🔐</div>
+      <h2 class="text-xl sm:text-2xl font-black text-[#e4c165]">رابط الكارت غير مكتمل أو غير مصرح بالوصول العام</h2>
+      <p class="text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
+        حفاظاً على خصوصية المشتركين، لا يعرض هذا النظام أي بيانات افتراضية أو سجلات لكروت أخرى، ولا يمكن للمستخدم توليد أو نسخ رابط كارت جديد بنفسه؛ يجب مسح الكارت الصادر من الإدارة فقط.
+      </p>
+    </section>
+
+    <!-- تنبيه إيقاف الحساب من الإدارة -->
+    <section id="suspendedView" class="hidden bg-slate-900 text-white rounded-2xl p-8 shadow-xl border-2 border-red-500 text-center space-y-3">
+      <div class="text-5xl">⛔</div>
+      <h2 class="text-xl sm:text-2xl font-black text-red-400">هذا الكارت موقوف مؤقتاً من قِبل الإدارة</h2>
+      <p id="suspendedReasonText" class="text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
+        تم تعليق عرض وتعديل بيانات هذا الكارت حالياً. يرجى التواصل مع إدارة الكارت الذكي لإعادة التفعيل.
+      </p>
+      <div class="pt-2">
+        <span class="inline-block bg-white/10 px-3 py-1 rounded-full text-xs ltr-num font-bold text-slate-300" id="suspendedCardId">----</span>
+      </div>
+    </section>
+
+    <!-- تنبيه الفقدان -->
+    <section id="lostBanner" class="hidden bg-red-600 text-white rounded-2xl p-5 shadow-xl border-2 border-red-300 emergency-pulse">
+      <div class="flex items-start gap-3">
+        <div class="text-3xl">🚨</div>
+        <div class="flex-1 space-y-1">
+          <h2 class="text-lg sm:text-xl font-black">تنبيه حالة فقدان / طوارئ قصوى!</h2>
+          <p id="lostMessageText" class="text-sm sm:text-base text-red-50 leading-relaxed">
+            حامل هذا الكارت مُبلَّغ عن فقدانه أو يحتاج مساعدة عاجلة. يرجى التواصل فوراً مع أرقام الطوارئ أدناه أو مشاركة موقعك الحالي.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- قسم تعديل بيانات المستخدم بباسورده الخاص فقط + كود البلد -->
+    <section id="userSection" class="hidden bg-white rounded-2xl shadow-lg border-2 border-[#005430] p-5 sm:p-6 space-y-5 no-print">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h2 class="text-lg font-black text-[#005430]">تعديل بيانات الكارت الشخصي</h2>
+          <p class="text-xs text-slate-500">خاص بصاحب الكارت وحده؛ الإدارة تطلع على الملف وتُصدر الكروت الجديدة دون إجراء أي تعديلات على بياناتك.</p>
+        </div>
+        <button id="closeUserBtn" type="button" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded-lg cursor-pointer">
+          إغلاق
+        </button>
+      </div>
+
+      <div id="userLoginBox" class="space-y-3 max-w-sm mx-auto py-4">
+        <label class="block text-sm font-bold text-slate-700">أدخل كلمة المرور الخاصة بكارتك (<span id="userLoginCardIdLabel" class="ltr-num">----</span>):</label>
+        <input id="userPassInput" type="password" maxlength="50" placeholder="كلمة مرور المستخدم (الافتراضية لأول مرة: 1234)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm" />
+        <button id="userLoginBtn" type="button" class="w-full bg-[#005430] hover:bg-[#003b22] text-white font-bold py-2.5 rounded-xl text-sm transition border border-[#c69c2c] cursor-pointer">
+          دخول للتعديل الذاتي
+        </button>
+        <p id="userLoginError" class="text-xs text-red-600 font-bold hidden">كلمة المرور غير صحيحة أو الحساب موقوف.</p>
+      </div>
+
+      <form id="userForm" class="hidden space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">نوع الوسيط</label>
+            <select id="uEditMedium" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold">
+              <option value="كارت طوارئ ذكي">كارت طوارئ ذكي (NFC / QR)</option>
+              <option value="قلادة طوارئ">قلادة طوارئ ذكية</option>
+              <option value="ميدالية طوارئ">ميدالية طوارئ ذكية</option>
+              <option value="أسورة طوارئ">أسورة طوارئ ذكية</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل</label>
+            <input id="uEditFullName" type="text" maxlength="100" placeholder="اكتب الاسم الكامل" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">فصيلة الدم</label>
+            <select id="uEditBloodType" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm ltr-num font-bold">
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">العمر / سنة الميلاد</label>
+            <input id="uEditAge" type="text" maxlength="30" placeholder="مثال: 45 سنة" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">المنطقة / المدينة</label>
+            <input id="uEditCity" type="text" maxlength="80" placeholder="اكتب المنطقة أو المدينة" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">كود البلد الجاهز للأرقام</label>
+            <select id="uEditCountryCode" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm ltr-num font-bold bg-[#fcfaf4]">
+              <option value="">إدخال يدوي / كامل (+...)</option>
+              <option value="966">+966 (السعودية)</option>
+              <option value="20">+20 (مصر)</option>
+              <option value="971">+971 (الإمارات)</option>
+              <option value="965">+965 (الكويت)</option>
+              <option value="974">+974 (قطر)</option>
+              <option value="973">+973 (البحرين)</option>
+              <option value="968">+968 (عُمان)</option>
+              <option value="962">+962 (الأردن)</option>
+              <option value="961">+961 (لبنان)</option>
+              <option value="964">+964 (العراق)</option>
+              <option value="212">+212 (المغرب)</option>
+              <option value="213">+213 (الجزائر)</option>
+              <option value="216">+216 (تونس)</option>
+              <option value="1">+1 (الولايات المتحدة / كندا)</option>
+              <option value="44">+44 (المملكة المتحدة)</option>
+              <option value="49">+49 (ألمانيا)</option>
+              <option value="33">+33 (فرنسا)</option>
+              <option value="90">+90 (تركيا)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">لغة الكارت (العربية أولاً)</label>
+            <select id="uEditCardLang" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold bg-[#fcfaf4]">
+              <option value="ar" selected>العربية</option>
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">رقم واتساب لاستلام نسخة البيانات</label>
+            <input id="uEditTargetWhatsapp" type="tel" maxlength="25" placeholder="مثال: 5XXXXXXXX أو +XXXXXXXXXXXX" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm ltr-num" />
+            <p id="uEditTargetWhatsappHint" class="text-[11px] text-slate-500 mt-1">اختر كود البلد أعلاه واكتب الرقم أو اكتب الرقم كاملاً بالرمز الدولي، أو يُقفل تلقائياً إذا جاء محدداً في الرابط.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">اسم جهة الاتصال الأولى</label>
+            <input id="uEditContact1Name" type="text" maxlength="80" placeholder="الاسم وصلة القرابة" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">رقم هاتف الطوارئ الأول</label>
+            <input id="uEditContact1Phone" type="tel" maxlength="25" placeholder="+XXXXXXXXXXXX" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm ltr-num" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">اسم جهة الاتصال الثانية</label>
+            <input id="uEditContact2Name" type="text" maxlength="80" placeholder="الاسم وصلة القرابة" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">رقم هاتف الطوارئ الثاني</label>
+            <input id="uEditContact2Phone" type="tel" maxlength="25" placeholder="+XXXXXXXXXXXX" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm ltr-num" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الأمراض المزمنة</label>
+            <textarea id="uEditConditions" rows="2" maxlength="300" placeholder="اكتب الأمراض المزمنة إن وجدت" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الحساسية</label>
+            <textarea id="uEditAllergies" rows="2" maxlength="300" placeholder="اكتب أي حساسية من أدوية أو أطعمة" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الأدوية المنتظمة</label>
+            <textarea id="uEditMedications" rows="2" maxlength="400" placeholder="أسماء الأدوية الدائمة إن وجدت" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظات المسعفين والعنوان</label>
+            <textarea id="uEditNotes" rows="2" maxlength="400" placeholder="أي تعليمات عاجلة أو تفاصيل عنوان" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea>
+          </div>
+        </div>
+
+        <div class="bg-red-50 border border-red-200 rounded-xl p-3.5 space-y-2">
+          <label class="flex items-center gap-2.5 cursor-pointer">
+            <input id="uEditIsLost" type="checkbox" class="w-4 h-4 accent-red-600" />
+            <span class="text-xs sm:text-sm font-extrabold text-red-800">🚨 تفعيل تنبيه الفقدان / الطوارئ القصوى لكارتي</span>
+          </label>
+          <input id="uEditLostMessage" type="text" maxlength="250" placeholder="رسالة تنبيه تظهر لمن يعثر على حامل الكارت..." class="w-full px-3 py-2 rounded-lg border border-red-200 text-xs sm:text-sm bg-white" />
+        </div>
+
+        <!-- تغيير كلمة مرور المستخدم -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-2">
+          <label class="block text-xs font-extrabold text-emerald-900">🔑 تغيير كلمة المرور الخاصة بكارتك (اتركه فارغاً للإبقاء على الحالية):</label>
+          <input id="uEditNewPassword" type="password" maxlength="50" autocomplete="new-password" placeholder="اكتب كلمة المرور الجديدة (4 أحرف/أرقام على الأقل)" class="w-full px-3 py-2 rounded-lg border border-emerald-300 text-sm ltr-num bg-white font-bold" />
+          <p class="text-[11px] text-emerald-700">تُحفظ كلمة مرورك مشفّرة (SHA-256) ولا تظهر للإدارة؛ احتفظ بها لأن التعديلات لا تتم إلا بواسطتك.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <button type="submit" class="flex-1 bg-[#005430] hover:bg-[#003b22] text-white font-extrabold py-3 px-5 rounded-xl shadow-sm transition text-sm border border-[#c69c2c] cursor-pointer">
+            حفظ تعديلاتي ومزامنتها
+          </button>
+          <span id="uSaveFeedback" class="text-xs font-bold text-emerald-700 hidden">✅ تم حفظ بياناتك بنجاح!</span>
+        </div>
+      </form>
+    </section>
+
+    <!-- لوحة الإدارة: إظهار الكروت للاطلاع فقط دون تغيير + توليد كروت جديدة -->
+    <section id="adminSection" class="hidden bg-white rounded-2xl shadow-lg border-2 border-[#c69c2c] p-5 sm:p-6 space-y-5 no-print">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h2 class="text-lg font-black text-slate-900">لوحة الإدارة — إظهار الكروت وتوليد كروت جديدة</h2>
+          <p class="text-xs text-slate-500">صلاحيات الإدارة: إظهار ملفات الكروت للاطلاع (قراءة فقط دون تغيير البيانات) وتوليد روابط كروت جديدة معزولة.</p>
+        </div>
+        <button id="closeAdminBtn" type="button" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded-lg cursor-pointer">
+          إغلاق
+        </button>
+      </div>
+
+      <div id="adminLoginBox" class="space-y-3 max-w-sm mx-auto py-4">
+        <label class="block text-sm font-bold text-slate-700">أدخل كلمة مرور الإدارة:</label>
+        <input id="adminPassInput" type="password" maxlength="50" placeholder="أدخل كلمة المرور" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" />
+        <button id="adminLoginBtn" type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm transition cursor-pointer">
+          دخول لوحة الإدارة
+        </button>
+        <p id="adminLoginError" class="text-xs text-red-600 font-bold hidden">كلمة المرور غير صحيحة.</p>
+        <p id="adminLoginStatus" class="text-xs text-slate-500 hidden">جاري التحقق من قاعدة البيانات...</p>
+      </div>
+
+      <div id="adminPanelBody" class="hidden space-y-5">
+        <!-- 1. توليد كروت جديدة -->
+        <div class="bg-[#eef6f2] border border-[#b7d7c7] rounded-2xl p-4 space-y-3">
+          <div>
+            <h3 class="text-sm font-black text-[#002e1a]">✨ توليد كارت جديد معزول (NFC / QR)</h3>
+            <p class="text-[11px] text-slate-600">يُولّد رابطاً فريداً غير متسلسل بتوقيع تحقق خاص جاهز للنسخ أو البرمجة على كارت جديد.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="sm:col-span-2">
+              <input id="adminPresetRecipient" type="tel" maxlength="25" placeholder="رقم واتساب مقفل للكارت (اختياري - بالرمز الدولي)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm ltr-num bg-white" />
+            </div>
+            <button id="adminGenerateCardBtn" type="button" class="w-full bg-[#005430] hover:bg-[#003b22] text-white font-extrabold py-2 px-3 rounded-lg text-xs sm:text-sm border border-[#c69c2c] transition cursor-pointer">
+              توليد كارت جديد
+            </button>
+          </div>
+
+          <div id="adminNewCardResult" class="hidden bg-white border-2 border-[#c69c2c] rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-slate-600">معرّف الكارت الجديد:</span>
+              <span id="adminGeneratedIdText" class="ltr-num font-black text-[#005430] bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">--</span>
+            </div>
+            <div class="bg-[#fcfaf4] border border-[#c69c2c]/60 rounded-xl p-3 space-y-2">
+              <div class="text-[11px] font-extrabold text-[#002e1a]">رابط الكارت للنسخ الفوري:</div>
+              <div id="adminGeneratedUrlDisplay" dir="ltr" class="ltr-num w-full px-3 py-2.5 rounded-lg border border-slate-300 text-xs bg-white font-bold text-blue-900 break-all select-all">--</div>
+              <input id="adminGeneratedUrlInput" type="text" readonly class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs ltr-num bg-slate-50 font-semibold select-all" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="adminCopyNewUrlBtn" type="button" class="flex-1 bg-[#005430] hover:bg-[#003b22] text-white font-extrabold py-2.5 px-4 rounded-lg text-xs border border-[#c69c2c] transition cursor-pointer">
+                نسخ اللينك الآن
+              </button>
+              <a id="adminOpenNewCardLink" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 text-center bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-4 rounded-lg text-xs transition">
+                فتح الكارت الجديد
+              </a>
+            </div>
+            <div class="flex justify-center pt-1">
+              <div id="adminNewCardQr" class="p-2 bg-white border border-slate-200 rounded-lg"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. إظهار الكروت للاطلاع فقط دون تغيير -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-black text-slate-900">👁️ إظهار ملفات الكروت للاطلاع (قراءة فقط — دون تغيير)</h3>
+              <p class="text-[11px] text-slate-500">يمكنك إظهار كافة الكروت المسجلة في السحابة أو فحص كارت محدد للاطلاع على بياناته دون أي صلاحية تعديل.</p>
+            </div>
+            <button id="adminShowAllCardsBtn" type="button" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3.5 py-2 rounded-lg text-xs transition cursor-pointer">
+              إظهار جميع الكروت المسجلة
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="sm:col-span-2">
+              <input id="adminInspectCardId" type="text" placeholder="أدخل اسم الشخص أو معرّف الكارت للاطلاع عليه" maxlength="140" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm ltr-num font-bold bg-white" />
+            </div>
+            <button id="adminInspectBtn" type="button" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-3 rounded-lg text-xs sm:text-sm transition cursor-pointer">
+              إظهار الكارت المحدد
+            </button>
+          </div>
+
+          <p id="adminInspectStatus" class="text-xs font-bold text-slate-600 hidden"></p>
+
+          <!-- قائمة الكروت المعروضة للإدارة للقراءة فقط -->
+          <div id="adminCardsDirectoryBox" class="hidden space-y-2.5"></div>
+
+          <!-- تفاصيل كارت واحد للاطلاع فقط -->
+          <div id="adminReadonlyFileBox" class="hidden bg-white border border-slate-300 rounded-xl p-4 space-y-3 text-xs">
+            <div id="roLinkStandaloneBox" class="hidden bg-[#fcfaf4] border border-[#c69c2c] rounded-xl p-3 space-y-1.5">
+              <div class="text-[11px] font-extrabold text-[#002e1a]">رابط الكارت المحدد:</div>
+              <div id="roLinkStandaloneText" dir="ltr" class="ltr-num text-xs font-bold text-blue-900 bg-white px-3 py-2 rounded-lg border border-slate-200 break-all select-all">--</div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <span class="font-black text-[#005430] text-sm" id="roFullName">--</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">وضع الاطلاع فقط</span>
+                <button id="roCopyLinkBtn" type="button" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">
+                  نسخ رابط الكارت
+                </button>
+                <button id="roDirectDeleteBtn" type="button" class="bg-red-700 hover:bg-red-800 text-white font-bold px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">
+                  حذف هذا الكارت
+                </button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div><span class="text-slate-500 font-bold">رقم الكارت:</span> <span id="roCardId" class="ltr-num font-bold">--</span></div>
+              <div><span class="text-slate-500 font-bold">نوع الوسيط:</span> <span id="roMedium" class="font-bold">--</span></div>
+              <div><span class="text-slate-500 font-bold">فصيلة الدم:</span> <span id="roBloodType" class="ltr-num font-black text-red-700">--</span></div>
+              <div><span class="text-slate-500 font-bold">العمر:</span> <span id="roAge" class="font-bold">--</span></div>
+              <div><span class="text-slate-500 font-bold">المنطقة/المدينة:</span> <span id="roCity" class="font-bold">--</span></div>
+              <div><span class="text-slate-500 font-bold">آخر تحديث:</span> <span id="roUpdated" dir="ltr" class="ltr-num font-bold">--</span></div>
+              <div><span class="text-slate-500 font-bold">طوارئ (1):</span> <span id="roContact1" class="font-bold">--</span></div>
+              <div><span class="text-slate-500 font-bold">طوارئ (2):</span> <span id="roContact2" class="font-bold">--</span></div>
+              <div><span class="text-slate-500 font-bold">واتساب المستلم:</span> <span id="roWhatsapp" class="ltr-num font-bold">--</span></div>
+            </div>
+            <div class="space-y-1.5 pt-2 border-t border-slate-100">
+              <div><span class="text-slate-500 font-bold">الأمراض المزمنة:</span> <span id="roConditions" class="font-semibold text-slate-800">--</span></div>
+              <div><span class="text-slate-500 font-bold">الحساسية:</span> <span id="roAllergies" class="font-semibold text-slate-800">--</span></div>
+              <div><span class="text-slate-500 font-bold">الأدوية المنتظمة:</span> <span id="roMedications" class="font-semibold text-slate-800">--</span></div>
+              <div><span class="text-slate-500 font-bold">ملاحظات المسعفين:</span> <span id="roNotes" class="font-semibold text-slate-800">--</span></div>
+              <div><span class="text-slate-500 font-bold">حالة الفقدان:</span> <span id="roLostStatus" class="font-bold">--</span></div>
+              <div id="roGpsRow" class="hidden"><span class="text-slate-500 font-bold">آخر موقع GPS:</span> <a id="roGpsLink" href="#" target="_blank" rel="noopener noreferrer" class="underline text-blue-700 font-bold">عرض على الخريطة</a></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2.5 إيقاف الكارت أو حذفه من قِبل الإدارة (دون تعديل بيانات المستخدم) -->
+        <div class="bg-red-50/70 border border-red-200 rounded-2xl p-4 space-y-3">
+          <div>
+            <h3 class="text-sm font-black text-red-900">⛔ إيقاف الكارت أو حذفه نهائياً من الإدارة</h3>
+            <p class="text-[11px] text-slate-600">يمكن للإدارة إيقاف الكارت أو إعادة تفعيله، أو حذفه نهائياً من قاعدة البيانات دون تعديل بيانات المستخدم.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">معرّف الكارت المستهدف</label>
+              <input id="adminGovCardId" type="text" placeholder="أدخل معرّف الكارت كاملاً" maxlength="140" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm ltr-num font-bold bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">سبب الإيقاف (اختياري)</label>
+              <input id="adminSuspendReasonInput" type="text" placeholder="مثال: انتهاء الاشتراك أو بلاغ فقدان" maxlength="200" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <button id="adminSuspendCardBtn" type="button" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition cursor-pointer">
+              إيقاف / تفعيل الكارت
+            </button>
+            <button id="adminDeleteCardBtn" type="button" class="flex-1 bg-red-700 hover:bg-red-800 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition cursor-pointer">
+              حذف الكارت نهائياً
+            </button>
+          </div>
+          <p id="adminGovStatusMsg" class="text-xs font-bold text-slate-700 hidden"></p>
+        </div>
+
+        <!-- 3. تغيير كلمة مرور الإدارة في السحابة -->
+        <div class="bg-slate-100 border border-slate-300 rounded-xl p-4 space-y-2">
+          <label class="block text-xs font-extrabold text-slate-900">🛡️ تغيير كلمة مرور الإدارة (محفوظة في السحابة):</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="newAdminPassInput" type="password" maxlength="50" autocomplete="new-password" placeholder="أدخل كلمة مرور الإدارة الجديدة" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm ltr-num bg-white font-bold" />
+            <button id="updateAdminPassBtn" type="button" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2 rounded-lg text-xs transition cursor-pointer">
+              تحديث باسورد الإدارة
+            </button>
+          </div>
+          <p id="adminPassFeedback" class="text-xs font-bold text-emerald-700 hidden">✅ تم تحديث كلمة مرور الإدارة في السحابة بنجاح!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- واجهة العرض العامة للكارت -->
+    <section id="publicView" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-[#c69c2c]/40 overflow-hidden">
+        <div class="bg-gradient-to-l from-[#005430] via-[#003b22] to-slate-900 p-5 text-white flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#c69c2c]">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center gap-2 bg-white/15 border border-[#e4c165]/50 px-2.5 py-0.5 rounded-full text-xs font-bold">
+                <span>معرّف الكارت الخاص:</span>
+                <span id="displayCardId" class="ltr-num font-bold">----</span>
+              </div>
+              <span id="displayMediumBadge" class="inline-flex items-center bg-[#c69c2c]/25 border border-[#e4c165]/60 text-[#f6e7bd] px-2.5 py-0.5 rounded-full text-[11px] font-bold">
+                كارت طوارئ ذكي
+              </span>
+            </div>
+            <h2 id="displayFullName" class="text-2xl sm:text-3xl font-black tracking-tight">بطاقة طبية ذكية</h2>
+            <p id="displaySubtitle" class="text-xs sm:text-sm text-emerald-100/90">عنايةٌ فائقة وسرعةٌ في الوصول للمعلومة الطبية عند الطوارئ</p>
+          </div>
+
+          <div class="bg-white text-red-700 rounded-2xl px-4 py-3 text-center shadow-md min-w-[92px] border-2 border-[#c69c2c]">
+            <div class="text-[11px] font-bold text-slate-500">فصيلة الدم</div>
+            <div id="displayBloodType" class="text-2xl font-black ltr-num mt-0.5">--</div>
+          </div>
+        </div>
+
+        <div class="p-5 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#fcfaf4] border-b border-slate-100">
+          <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+            <div class="text-[11px] text-slate-500 font-semibold">العمر / سنة الميلاد</div>
+            <div id="displayAge" class="font-bold text-sm text-slate-800 mt-0.5">--</div>
+          </div>
+          <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+            <div class="text-[11px] text-slate-500 font-semibold">المنطقة / المدينة</div>
+            <div id="displayCity" class="font-bold text-sm text-slate-800 mt-0.5">--</div>
+          </div>
+          <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+            <div class="text-[11px] text-slate-500 font-semibold">حالة التتبع</div>
+            <div id="displayStatus" class="font-bold text-sm text-emerald-700 mt-0.5">طبيعي / نشط</div>
+          </div>
+          <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+            <div class="text-[11px] text-slate-500 font-semibold">آخر تحديث</div>
+            <div id="displayUpdated" dir="ltr" class="font-bold text-xs text-slate-600 mt-1 ltr-num">--</div>
+          </div>
+        </div>
+
+        <div class="p-5 space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-700 flex items-center gap-2">
+            <span>📞</span>
+            <span>أرقام الطوارئ والتواصل السريع</span>
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <a id="callPrimaryBtn" href="tel:" class="flex items-center justify-between bg-emerald-600 hover:bg-emerald-700 text-white p-3.5 rounded-xl font-bold shadow-sm transition">
+              <div>
+                <div class="text-xs text-emerald-100">جهة الاتصال الأولى</div>
+                <div id="displayContact1Name" class="text-sm font-extrabold">ولي الأمر / قريب</div>
+              </div>
+              <span id="displayContact1Phone" class="ltr-num text-sm bg-black/20 px-2.5 py-1 rounded-lg">--</span>
+            </a>
+
+            <a id="callSecondaryBtn" href="tel:" class="flex items-center justify-between bg-slate-800 hover:bg-slate-900 text-white p-3.5 rounded-xl font-bold shadow-sm transition">
+              <div>
+                <div class="text-xs text-slate-300">جهة الاتصال الثانية</div>
+                <div id="displayContact2Name" class="text-sm font-extrabold">طوارئ إضافي</div>
+              </div>
+              <span id="displayContact2Phone" class="ltr-num text-sm bg-white/10 px-2.5 py-1 rounded-lg">--</span>
+            </a>
+          </div>
+
+          <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="shareLocationBtn" type="button" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer">
+              <span>📍</span>
+              <span>إرسال موقعي الحالي (GPS) إلى الأهل</span>
+            </button>
+
+            <a id="sendWhatsappSummaryBtn" href="#" target="_blank" rel="noopener noreferrer" class="w-full bg-[#005430] hover:bg-[#003b22] text-white font-extrabold py-3.5 px-4 rounded-xl shadow-sm border border-[#c69c2c] transition flex items-center justify-center gap-2 text-xs sm:text-sm">
+              <span>💬</span>
+              <span id="sendWhatsappBtnLabel">إرسال نسخة عبر واتساب</span>
+            </a>
+          </div>
+          <p id="urlRecipientNotice" class="hidden text-[11px] text-center text-amber-800 bg-amber-50 border border-amber-200 rounded-lg py-1.5 px-3 font-bold"></p>
+          <p id="gpsStatusMsg" class="text-xs text-center text-slate-500 mt-1 hidden"></p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 border-r-4 border-r-red-600 space-y-2">
+          <h3 class="text-sm font-extrabold text-red-700 flex items-center gap-2">
+            <span>🩺</span>
+            <span>الأمراض المزمنة والتاريخ الطبي</span>
+          </h3>
+          <p id="displayConditions" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">لا يوجد</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 border-r-4 border-r-amber-500 space-y-2">
+          <h3 class="text-sm font-extrabold text-amber-700 flex items-center gap-2">
+            <span>⚠️</span>
+            <span>الحساسية (أدوية / أطعمة)</span>
+          </h3>
+          <p id="displayAllergies" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">لا يوجد</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 border-r-4 border-r-blue-600 space-y-2">
+          <h3 class="text-sm font-extrabold text-blue-700 flex items-center gap-2">
+            <span>💊</span>
+            <span>الأدوية المنتظمة والجرعات</span>
+          </h3>
+          <p id="displayMedications" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">لا يوجد</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 border-r-4 border-r-[#005430] space-y-2">
+          <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+            <span>📝</span>
+            <span>ملاحظات المسعفين والعنوان</span>
+          </h3>
+          <p id="displayNotes" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">لا يوجد</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="space-y-1 text-center sm:text-right">
+          <h3 class="text-base font-extrabold text-slate-800">رمز الاستجابة السريعة للكارت (QR Code)</h3>
+          <p class="text-xs text-slate-500">يمكن مسح الرمز بالكاميرا أو برمجته على شريحة NFC لفتح هذا الملف مباشرة.</p>
+          <div class="pt-2 flex flex-wrap justify-center sm:justify-start gap-2 no-print">
+
+            <button id="copyFormattedBtn" type="button" class="text-xs bg-[#fbf6e8] hover:bg-amber-100 text-[#002e1a] font-bold px-3 py-2 rounded-lg border border-[#c69c2c] transition cursor-pointer">
+              نسخ البيانات منسقة باسم المستفيد
+            </button>
+            <button id="printCardBtn" type="button" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-3 py-2 rounded-lg border border-slate-300 transition cursor-pointer">
+              طباعة الكارت
+            </button>
+          </div>
+        </div>
+        <div id="qrcode" class="p-2.5 bg-white border border-slate-200 rounded-xl shadow-inner"></div>
+      </div>
+    </section>
+
+    <!-- تنبيه الخصوصية وإخلاء المسؤولية في آخر الصفحة -->
+    <section class="space-y-3">
+      <div class="bg-[#eef6f2] border border-[#b7d7c7] border-r-4 border-r-[#005430] rounded-2xl p-3.5 text-xs text-[#002e1a] font-bold leading-relaxed">
+        🔒 <strong>خصوصية تامة:</strong> هذا الرابط يعرض بيانات هذا الكارت فقط، مع عزل تام لكل كارت لضمان خصوصية المشتركين.
+      </div>
+
+      <div class="bg-[#f4efe3] border border-[#d6c8a3] border-r-4 border-r-[#c69c2c] rounded-2xl p-4 text-xs text-[#002e1a] font-semibold leading-relaxed">
+        <strong>إخلاء مسؤولية قانوني:</strong> جميع البيانات المدرجة في هذا الكارت تقع على مسؤولية حامل الكارت وحده، ولا توجد أي مسؤولية قانونية أو طبية على الشركة تجاه صحة أو دقة أو حداثة تلك البيانات؛ ويقتصر دور الإدارة على الاطلاع وتوليد الكروت الجديدة دون إجراء أي تعديلات على بيانات المستخدمين، وتتم التعديلات عن طريق المستخدم فقط بالباسورد الخاص به بعد أن يغيّره.
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 no-print">
+    الكارت الذكي • نظام الهوية الطبية الذكية والتتبع السحابي
+  </footer>
+  <div class="sadu-strip no-print"></div>
+
+  <script>
+    (function () {
+      const PROJECT_ID = "farouk-medical";
+      const API_KEY = "AIzaSyDJUVhdm3a6pvFcX6JxrZAyHhoriVQQ4p8";
+      const DOCS_ROOT = "https://firestore.googleapis.com/v1/projects/" + PROJECT_ID + "/databases/(default)/documents";
+      const FIRESTORE_BASE = DOCS_ROOT + "/medical_cards";
+      const ADMIN_CONFIG_URL = DOCS_ROOT + "/app_config/admin";
+
+      const syncBadge = document.getElementById("syncBadge");
+      const urlParams = new URLSearchParams(window.location.search);
+
+      try {
+        sessionStorage.clear();
+      } catch (e) {}
+
+      function generateRandomToken(len) {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let out = "";
+        if (window.crypto && window.crypto.getRandomValues) {
+          const arr = new Uint8Array(len);
+          window.crypto.getRandomValues(arr);
+          for (let i = 0; i < len; i++) {
+            out += chars[arr[i] % chars.length];
+          }
+          return out;
+        }
+        for (let i = 0; i < len; i++) {
+          out += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return out;
+      }
+
+      function generateComplexCardId() {
+        const charset = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+        let raw = "";
+        if (window.crypto && window.crypto.getRandomValues) {
+          const bytes = new Uint8Array(28);
+          window.crypto.getRandomValues(bytes);
+          for (let i = 0; i < bytes.length; i++) {
+            raw += charset[bytes[i] % charset.length];
+          }
+        } else {
+          for (let i = 0; i < 28; i++) {
+            raw += charset[Math.floor(Math.random() * charset.length)];
+          }
+        }
+        // ضمان احتواء المعرّف على حروف وأرقام مختلطة معقدة بدون أي تسلسل
+        let combined = raw.slice(0, 28);
+        if (!/[A-Za-z]/.test(combined)) combined = "A" + combined.slice(1);
+        if (!/[0-9]/.test(combined)) combined = combined.slice(0, 27) + "7";
+        return "K-" + combined.slice(0, 7) + "-" + combined.slice(7, 15) + "-" + combined.slice(15, 24) + "-" + combined.slice(24, 28);
+      }
+
+      async function computeCardAccessSig(cardId) {
+        const cleanId = String(cardId || "").trim();
+        const perCardSeed = await sha256Hex("COMPLEX_CARD_BINDING::" + cleanId + "::" + cleanId.length);
+        const digest = await sha256Hex(perCardSeed + "#" + cleanId);
+        return digest.slice(0, 18);
+      }
+
+
+      function normalizePersonNameKey(rawName) {
+        return String(rawName || "")
+          .replace(/[أإآ]/g, "ا")
+          .replace(/ى/g, "ي")
+          .replace(/ة/g, "ه")
+          .replace(/[\u064B-\u065F\u0670]/g, "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .toLowerCase();
+      }
+
+      function extractPersonNameFromUrl() {
+        const raw = (urlParams.get("name") || urlParams.get("person") || urlParams.get("u") || "").trim();
+        if (!raw) return "";
+        const cleaned = sanitizeText(raw, 100);
+        if (cleaned.length < 2) return "";
+        return cleaned;
+      }
+
+      async function computeNameAccessSig(personName) {
+        const key = normalizePersonNameKey(personName);
+        const seed = await sha256Hex("PERSON_NAME_ACCESS_V20::" + key);
+        const digest = await sha256Hex(seed + "::" + key.length);
+        return digest.slice(0, 18);
+      }
+
+      function buildPersonShareUrl(personName, sig, cardId, presetTo) {
+        const lockedTo = presetTo || extractRecipientFromUrl();
+        let url = getBasePageUrl() + "?name=" + encodeURIComponent(personName);
+        if (sig) url += "&sig=" + encodeURIComponent(sig);
+        if (cardId) url += "&id=" + encodeURIComponent(cardId);
+        if (lockedTo) url += "&to=" + encodeURIComponent(lockedTo);
+        return url;
+      }
+
+      function extractRawCardIdFromUrl() {
+        const rawId = (urlParams.get("id") || "").trim();
+        if (!rawId) return "";
+        const upper = rawId.toUpperCase();
+        const blockedSharedIds = ["EG1001", "ID-1001", "1001", "TEST", "DEMO", "ADMIN", "DEFAULT"];
+        if (blockedSharedIds.indexOf(upper) !== -1) return "";
+        if (!/^[A-Za-z0-9_-]{4,80}$/.test(rawId)) return "";
+        return rawId;
+      }
+
+      function extractUrlToken() {
+        return (urlParams.get("k") || urlParams.get("sig") || "").trim();
+      }
+
+      let currentCardId = "";
+      let currentAccessSig = "";
+      let currentCardData = {};
+      let lastUserSaveAt = 0;
+      const USER_SAVE_COOLDOWN_MS = 6000;
+
+      async function startIndividualCardFlow() {
+        const newId = generateComplexCardId();
+        const sig = await computeCardAccessSig(newId);
+        const lockedTo = extractRecipientFromUrl();
+        const nextUrl = buildPrivateShareUrl(newId, sig, lockedTo);
+
+        currentCardId = newId;
+        currentAccessSig = sig;
+
+        try {
+          if (window.history && typeof window.history.replaceState === "function") {
+            window.history.replaceState({}, "", nextUrl);
+          }
+        } catch (e) {}
+
+        const emptyCard = buildEmptyPrivateCard(currentCardId);
+        saveLocalCardBackup(currentCardId, emptyCard);
+        renderCard(emptyCard);
+        await loadCardFromCloud(currentCardId, false);
+        document.getElementById("userLoginBox").classList.add("hidden");
+        document.getElementById("userForm").classList.remove("hidden");
+        const userSec = document.getElementById("userSection");
+        const adminSec = document.getElementById("adminSection");
+        if (adminSec) adminSec.classList.add("hidden");
+        if (userSec) {
+          userSec.classList.remove("hidden");
+          userSec.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+
+      const quickTryBtnEl = document.getElementById("quickTryCardBtn");
+      if (quickTryBtnEl) {
+        quickTryBtnEl.addEventListener("click", startIndividualCardFlow);
+      }
+
+      function toggleUserPanel() {
+        if (!currentCardId) return;
+        const userSec = document.getElementById("userSection");
+        const adminSec = document.getElementById("adminSection");
+        if (adminSec) adminSec.classList.add("hidden");
+        if (userSec) {
+          userSec.classList.toggle("hidden");
+          if (!userSec.classList.contains("hidden")) {
+            userSec.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+      }
+
+      function closeUserPanel() {
+        const userSec = document.getElementById("userSection");
+        if (userSec) userSec.classList.add("hidden");
+      }
+
+      function toggleAdminPanel() {
+        const userSec = document.getElementById("userSection");
+        const adminSec = document.getElementById("adminSection");
+        if (userSec) userSec.classList.add("hidden");
+        if (adminSec) {
+          adminSec.classList.toggle("hidden");
+          if (!adminSec.classList.contains("hidden")) {
+            adminSec.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+      }
+
+      function closeAdminPanel() {
+        const adminSec = document.getElementById("adminSection");
+        if (adminSec) adminSec.classList.add("hidden");
+      }
+
+      document.getElementById("toggleUserEditBtn").addEventListener("click", toggleUserPanel);
+      document.getElementById("closeUserBtn").addEventListener("click", closeUserPanel);
+      document.getElementById("toggleAdminBtn").addEventListener("click", toggleAdminPanel);
+      document.getElementById("closeAdminBtn").addEventListener("click", closeAdminPanel);
+      document.getElementById("printCardBtn").addEventListener("click", function () { window.print(); });
+
+      function formatCleanDateTime(dateObj) {
+        const d = dateObj instanceof Date ? dateObj : new Date();
+        if (isNaN(d.getTime())) return "--";
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mins = String(d.getMinutes()).padStart(2, "0");
+        return yyyy + "-" + mm + "-" + dd + " " + hh + ":" + mins;
+      }
+
+      function normalizeDisplayDateTime(val) {
+        const raw = String(val || "").trim();
+        if (!raw || raw === "--") return "--";
+        // إذا كان النص يحتوي على أرقام عربية أو فواصل غير منتظمة، نحاول تنسيقه أو تنظيفه
+        const western = raw.replace(/[٠-٩]/g, function (ch) {
+          return String(ch.charCodeAt(0) - 1632);
+        }).replace(/[۰-۹]/g, function (ch) {
+          return String(ch.charCodeAt(0) - 1776);
+        });
+        const parsed = new Date(western);
+        if (!isNaN(parsed.getTime()) && /\d{4}/.test(western)) {
+          return formatCleanDateTime(parsed);
+        }
+        return western.replace(/\s+/g, " ").replace(/،/g, " • ");
+      }
+
+      function isComplexAlphanumericId(cardId) {
+        const clean = String(cardId || "").trim();
+        // يشترط أن يكون معرّفاً معقداً يجمع حروفاً وأرقاماً عشوائية بطول كافٍ وليس رقماً بسيطاً مثل 004
+        if (!/^K-[A-Za-z0-9]{7}-[A-Za-z0-9]{8}-[A-Za-z0-9]{9}-[A-Za-z0-9]{4}$/.test(clean)) {
+          return false;
+        }
+        const bodyOnly = clean.replace(/^K-|-/g, "");
+        return /[A-Za-z]/.test(bodyOnly) && /[0-9]/.test(bodyOnly) && bodyOnly.length >= 28;
+      }
+
+      function isLegacySimpleId(cardId) {
+        const clean = String(cardId || "").replace(/\.+$/, "").trim();
+        if (!clean) return false;
+        return !isComplexAlphanumericId(clean);
+      }
+
+
+      const CARD_I18N = {
+        ar: {
+          dir: "rtl",
+          lang: "ar",
+          title: "الكارت الذكي | نظام الطوارئ والتتبع الذكي",
+          brandTitle: "الكارت الذكي",
+          brandSub: "| منقذ الحياة",
+          brandTagline: "كارت الطوارئ والتتبع الذكي | NFC & QR",
+          editBtn: "تعديل بياناتي",
+          adminBtn: "الإدارة",
+          closeBtn: "إغلاق",
+          userSecTitle: "تعديل بيانات الكارت الشخصي",
+          userSecSub: "خاص بصاحب الكارت وحده؛ الإدارة تطلع على الملف وتُصدر الكروت الجديدة دون إجراء أي تعديلات على بياناتك.",
+          userPassPrompt: "أدخل كلمة المرور الخاصة بكارتك",
+          userPassPlaceholder: "كلمة مرور المستخدم (الافتراضية لأول مرة: 1234)",
+          userLoginBtn: "دخول للتعديل الذاتي",
+          lblMedium: "نوع الوسيط",
+          lblFullName: "الاسم الكامل",
+          phFullName: "اكتب الاسم الكامل",
+          lblBlood: "فصيلة الدم",
+          lblAge: "العمر / سنة الميلاد",
+          phAge: "مثال: 45 سنة",
+          lblCity: "المنطقة / المدينة",
+          phCity: "اكتب المنطقة أو المدينة",
+          lblCountryCode: "كود البلد الجاهز للأرقام",
+          lblCardLang: "لغة الكارت (العربية أولاً)",
+          lblTargetWa: "رقم واتساب لاستلام نسخة البيانات",
+          phTargetWa: "مثال: 5XXXXXXXX أو +XXXXXXXXXXXX",
+          hintTargetWa: "اختر كود البلد أعلاه واكتب الرقم أو اكتب الرقم كاملاً بالرمز الدولي، أو يُقفل تلقائياً إذا جاء محدداً في الرابط.",
+          lblC1Name: "اسم جهة الاتصال الأولى",
+          phC1Name: "الاسم وصلة القرابة",
+          lblC1Phone: "رقم هاتف الطوارئ الأول",
+          lblC2Name: "اسم جهة الاتصال الثانية",
+          phC2Name: "الاسم وصلة القرابة",
+          lblC2Phone: "رقم هاتف الطوارئ الثاني",
+          lblConditions: "الأمراض المزمنة",
+          phConditions: "اكتب الأمراض المزمنة إن وجدت",
+          lblAllergies: "الحساسية",
+          phAllergies: "اكتب أي حساسية من أدوية أو أطعمة",
+          lblMedications: "الأدوية المنتظمة",
+          phMedications: "أسماء الأدوية الدائمة إن وجدت",
+          lblNotes: "ملاحظات المسعفين والعنوان",
+          phNotes: "أي تعليمات عاجلة أو تفاصيل عنوان",
+          lblLostToggle: "🚨 تفعيل تنبيه الفقدان / الطوارئ القصوى لكارتي",
+          phLostMsg: "رسالة تنبيه تظهر لمن يعثر على حامل الكارت...",
+          lblNewPass: "🔑 تغيير كلمة المرور الخاصة بكارتك (اتركه فارغاً للإبقاء على الحالية):",
+          phNewPass: "اكتب كلمة المرور الجديدة (4 أحرف/أرقام على الأقل)",
+          saveUserBtn: "حفظ تعديلاتي ومزامنتها",
+          adminTitle: "لوحة الإدارة — إظهار الكروت وتوليد كروت جديدة",
+          adminSub: "صلاحيات الإدارة: إظهار ملفات الكروت للاطلاع (قراءة فقط دون تغيير البيانات) وتوليد روابط كروت جديدة معزولة.",
+          adminPassLabel: "أدخل كلمة مرور الإدارة:",
+          adminPassPlaceholder: "أدخل كلمة المرور",
+          adminLoginBtn: "دخول لوحة الإدارة",
+          genSectionTitle: "✨ توليد كارت جديد معزول (NFC / QR)",
+          genSectionSub: "يُولّد رابطاً فريداً غير متسلسل بتوقيع تحقق خاص جاهز للنسخ أو البرمجة على كارت جديد.",
+          presetWaPlaceholder: "رقم واتساب مقفل للكارت (اختياري - بالرمز الدولي)",
+          genCardBtn: "توليد كارت جديد",
+          copyNewUrlBtn: "نسخ رابط الكارت الجديد",
+          openNewCardLink: "فتح الكارت الجديد",
+          inspectSectionTitle: "👁️ إظهار ملفات الكروت للاطلاع (قراءة فقط — دون تغيير)",
+          inspectSectionSub: "يمكنك إظهار كافة الكروت المسجلة في السحابة أو فحص كارت محدد للاطلاع على بياناته دون أي صلاحية تعديل.",
+          showAllCardsBtn: "إظهار جميع الكروت المسجلة",
+          inspectInputPlaceholder: "أدخل اسم الشخص أو معرّف الكارت للاطلاع عليه",
+          inspectBtn: "إظهار الكارت المحدد",
+          govSectionTitle: "⛔ إيقاف الكارت أو حذفه نهائياً من الإدارة",
+          govSectionSub: "يمكن للإدارة إيقاف الكارت أو إعادة تفعيله، أو حذفه نهائياً من قاعدة البيانات دون تعديل بيانات المستخدم.",
+          govTargetLabel: "معرّف الكارت المستهدف",
+          govTargetPlaceholder: "أدخل معرّف الكارت كاملاً",
+          govReasonLabel: "سبب الإيقاف (اختياري)",
+          govReasonPlaceholder: "مثال: انتهاء الاشتراك أو بلاغ فقدان",
+          suspendBtn: "إيقاف / تفعيل الكارت",
+          deleteBtn: "حذف الكارت نهائياً",
+          newAdminPassLabel: "🛡️ تغيير كلمة مرور الإدارة (محفوظة في السحابة):",
+          newAdminPassPlaceholder: "أدخل كلمة مرور الإدارة الجديدة",
+          updateAdminPassBtn: "تحديث باسورد الإدارة",
+          invalidTitle: "رابط الكارت غير مكتمل أو غير مصرح بالوصول العام",
+          invalidDesc: "حفاظاً على خصوصية المشتركين، لا يعرض هذا النظام أي بيانات افتراضية أو سجلات لكروت أخرى، ولا يمكن للمستخدم توليد أو نسخ رابط كارت جديد بنفسه؛ يجب مسح الكارت الصادر من الإدارة فقط.",
+          privacyText: "خصوصية تامة: هذا الرابط يعرض بيانات هذا الكارت فقط.",
+          legalText: "إخلاء مسؤولية قانوني: جميع البيانات المدرجة في هذا الكارت تقع على مسؤولية حامل الكارت وحده، ولا توجد أي مسؤولية قانونية أو طبية على الشركة تجاه صحة أو دقة أو حداثة تلك البيانات؛ ويقتصر دور الإدارة على الاطلاع وتوليد الكروت الجديدة دون إجراء أي تعديلات على بيانات المستخدمين، وتتم التعديلات عن طريق المستخدم فقط بالباسورد الخاص به بعد أن يغيّره.",
+          footerText: "الكارت الذكي • نظام الهوية الطبية الذكية والتتبع السحابي",
+          bloodLabel: "فصيلة الدم",
+          ageLabel: "العمر / سنة الميلاد",
+          cityLabel: "المنطقة / المدينة",
+          statusLabel: "حالة التتبع",
+          updatedLabel: "آخر تحديث",
+          statusActive: "طبيعي / نشط",
+          emergencyTitle: "أرقام الطوارئ والتواصل السريع",
+          contact1Title: "جهة الاتصال الأولى",
+          contact2Title: "جهة الاتصال الثانية",
+          gpsBtn: "إرسال موقعي الحالي (GPS) إلى الأهل",
+          waBtnDefault: "إرسال نسخة عبر واتساب",
+          conditionsTitle: "الأمراض المزمنة والتاريخ الطبي",
+          allergiesTitle: "الحساسية (أدوية / أطعمة)",
+          medicationsTitle: "الأدوية المنتظمة والجرعات",
+          notesTitle: "ملاحظات المسعفين والعنوان",
+          qrTitle: "رمز الاستجابة السريعة للكارت (QR Code)",
+          qrDesc: "يمكن مسح الرمز بالكاميرا أو برمجته على شريحة NFC لفتح هذا الملف مباشرة.",
+          copyFormattedBtn: "نسخ البيانات منسقة باسم المستفيد",
+          printBtn: "طباعة الكارت",
+          emptyValue: "لا يوجد"
+        },
+        en: {
+          dir: "ltr",
+          lang: "en",
+          title: "Smart Card | Emergency & Tracking System",
+          brandTitle: "Smart Card",
+          brandSub: "| Lifesaver",
+          brandTagline: "Emergency & Smart Tracking Card | NFC & QR",
+          editBtn: "Edit My Data",
+          adminBtn: "Admin",
+          closeBtn: "Close",
+          userSecTitle: "Edit Personal Card Data",
+          userSecSub: "For the cardholder only; Admin views the file and issues new cards without modifying your data.",
+          userPassPrompt: "Enter your card password",
+          userPassPlaceholder: "User password (default first time: 1234)",
+          userLoginBtn: "Login to Self-Edit",
+          lblMedium: "Medium Type",
+          lblFullName: "Full Name",
+          phFullName: "Enter full name",
+          lblBlood: "Blood Type",
+          lblAge: "Age / Birth Year",
+          phAge: "e.g., 45 years",
+          lblCity: "Region / City",
+          phCity: "Enter region or city",
+          lblCountryCode: "Ready Country Code",
+          lblCardLang: "Card Language (Arabic First)",
+          lblTargetWa: "WhatsApp Number to Receive Data Copy",
+          phTargetWa: "e.g., 5XXXXXXXX or +XXXXXXXXXXXX",
+          hintTargetWa: "Select a country code above and enter the number or enter the full international number, or it locks automatically if set in the link.",
+          lblC1Name: "Primary Contact Name",
+          phC1Name: "Name and relationship",
+          lblC1Phone: "Primary Emergency Phone",
+          lblC2Name: "Secondary Contact Name",
+          phC2Name: "Name and relationship",
+          lblC2Phone: "Secondary Emergency Phone",
+          lblConditions: "Chronic Conditions",
+          phConditions: "Enter chronic conditions if any",
+          lblAllergies: "Allergies",
+          phAllergies: "Enter any medication or food allergies",
+          lblMedications: "Regular Medications",
+          phMedications: "Names of regular medications if any",
+          lblNotes: "Paramedic Notes & Address",
+          phNotes: "Any urgent instructions or address details",
+          lblLostToggle: "🚨 Activate Lost / Extreme Emergency Alert for My Card",
+          phLostMsg: "Alert message shown to anyone who finds the cardholder...",
+          lblNewPass: "🔑 Change Your Card Password (leave blank to keep current):",
+          phNewPass: "Enter new password (at least 4 characters/digits)",
+          saveUserBtn: "Save My Edits & Sync",
+          adminTitle: "Admin Panel — View Cards & Generate New Cards",
+          adminSub: "Admin permissions: view card files (read-only without modifying data) and generate isolated new card links.",
+          adminPassLabel: "Enter Admin Password:",
+          adminPassPlaceholder: "Enter password",
+          adminLoginBtn: "Login to Admin Panel",
+          genSectionTitle: "✨ Generate New Isolated Card (NFC / QR)",
+          genSectionSub: "Generates a unique non-sequential link with a card-specific verification signature ready to copy or program.",
+          presetWaPlaceholder: "Locked WhatsApp number for card (optional - with country code)",
+          genCardBtn: "Generate New Card",
+          copyNewUrlBtn: "Copy New Card Link",
+          openNewCardLink: "Open New Card",
+          inspectSectionTitle: "👁️ View Card Files (Read-Only — No Editing)",
+          inspectSectionSub: "View all registered cards in the cloud or inspect a specific card without modifying user data.",
+          showAllCardsBtn: "Show All Registered Cards",
+          inspectInputPlaceholder: "Enter person name or card ID to view",
+          inspectBtn: "Show Selected Card",
+          govSectionTitle: "⛔ Suspend or Permanently Delete Card from Admin",
+          govSectionSub: "Admin can suspend/reactivate a card or permanently delete it from the database without modifying user data.",
+          govTargetLabel: "Target Card ID",
+          govTargetPlaceholder: "Enter full card ID",
+          govReasonLabel: "Suspension Reason (optional)",
+          govReasonPlaceholder: "e.g., Subscription ended or lost report",
+          suspendBtn: "Suspend / Activate Card",
+          deleteBtn: "Delete Card Permanently",
+          newAdminPassLabel: "🛡️ Change Admin Password (Stored in Cloud):",
+          newAdminPassPlaceholder: "Enter new admin password",
+          updateAdminPassBtn: "Update Admin Password",
+          invalidTitle: "Incomplete Link or Public Access Not Authorized",
+          invalidDesc: "To protect subscriber privacy, this system does not display default data or other cards' records, and users cannot generate or copy a new card link on their own; please scan a card issued by Admin only.",
+          privacyText: "Strict Privacy: This link shows only this card's data; neither the cardholder nor any visitor can view previous or subsequent cards' data, and changing the last digit or character in the link will not access other cards.",
+          legalText: "Legal Disclaimer: All data entered on this card is solely the responsibility of the cardholder, with no legal or medical liability on the company regarding accuracy or currency; Admin access is limited to viewing and generating new cards without modifying user data, while edits are made by the user only with their own password.",
+          footerText: "Smart Card • Smart Medical ID & Cloud Tracking System",
+          bloodLabel: "Blood Type",
+          ageLabel: "Age / Birth Year",
+          cityLabel: "Region / City",
+          statusLabel: "Tracking Status",
+          updatedLabel: "Last Update",
+          statusActive: "Normal / Active",
+          emergencyTitle: "Emergency Numbers & Quick Contact",
+          contact1Title: "Primary Contact",
+          contact2Title: "Secondary Contact",
+          gpsBtn: "Send My Current GPS Location",
+          waBtnDefault: "Send Summary via WhatsApp",
+          conditionsTitle: "Chronic Conditions & Medical History",
+          allergiesTitle: "Allergies (Medications / Food)",
+          medicationsTitle: "Regular Medications & Dosages",
+          notesTitle: "Paramedic Notes & Address",
+          qrTitle: "Card QR Code",
+          qrDesc: "Scan with camera or program onto an NFC tag to open this profile directly.",
+          copyFormattedBtn: "Copy Formatted Beneficiary Data",
+          printBtn: "Print Card",
+          emptyValue: "None"
+        },
+        fr: {
+          dir: "ltr",
+          lang: "fr",
+          title: "Carte Intelligente | Système d'Urgence et de Suivi",
+          brandTitle: "Carte Intelligente",
+          brandSub: "| Sauveur",
+          brandTagline: "Carte d'Urgence et de Suivi Intelligent | NFC & QR",
+          editBtn: "Modifier mes données",
+          adminBtn: "Admin",
+          closeBtn: "Fermer",
+          userSecTitle: "Modifier les données de ma carte",
+          userSecSub: "Réservé au titulaire de la carte ; l'Admin consulte le dossier et émet de nouvelles cartes sans modifier vos données.",
+          userPassPrompt: "Entrez le mot de passe de votre carte",
+          userPassPlaceholder: "Mot de passe utilisateur (par défaut : 1234)",
+          userLoginBtn: "Connexion pour modification",
+          lblMedium: "Type de support",
+          lblFullName: "Nom complet",
+          phFullName: "Entrez le nom complet",
+          lblBlood: "Groupe sanguin",
+          lblAge: "Âge / Année de naissance",
+          phAge: "Ex. : 45 ans",
+          lblCity: "Région / Ville",
+          phCity: "Entrez la région ou la ville",
+          lblCountryCode: "Indicatif pays prêt",
+          lblCardLang: "Langue de la carte (Arabe en premier)",
+          lblTargetWa: "Numéro WhatsApp pour recevoir la copie",
+          phTargetWa: "Ex. : 5XXXXXXXX ou +XXXXXXXXXXXX",
+          hintTargetWa: "Choisissez un indicatif pays ci-dessus et saisissez le numéro ou le numéro international complet.",
+          lblC1Name: "Nom du contact principal",
+          phC1Name: "Nom et lien de parenté",
+          lblC1Phone: "Téléphone d'urgence principal",
+          lblC2Name: "Nom du contact secondaire",
+          phC2Name: "Nom et lien de parenté",
+          lblC2Phone: "Téléphone d'urgence secondaire",
+          lblConditions: "Maladies chroniques",
+          phConditions: "Indiquez les maladies chroniques le cas échéant",
+          lblAllergies: "Allergies",
+          phAllergies: "Indiquez les allergies médicamenteuses ou alimentaires",
+          lblMedications: "Médicaments réguliers",
+          phMedications: "Noms des médicaments réguliers le cas échéant",
+          lblNotes: "Notes secouristes et adresse",
+          phNotes: "Instructions urgentes ou détails d'adresse",
+          lblLostToggle: "🚨 Activer l'alerte perte / urgence extrême pour ma carte",
+          phLostMsg: "Message d'alerte affiché à la personne qui retrouve la carte...",
+          lblNewPass: "🔑 Changer le mot de passe de votre carte (laisser vide pour conserver l'actuel) :",
+          phNewPass: "Nouveau mot de passe (4 caractères minimum)",
+          saveUserBtn: "Enregistrer et synchroniser",
+          adminTitle: "Panneau Admin — Afficher les cartes et générer de nouvelles cartes",
+          adminSub: "Droits Admin : afficher les fiches (lecture seule sans modification) et générer de nouveaux liens isolés.",
+          adminPassLabel: "Entrez le mot de passe Admin :",
+          adminPassPlaceholder: "Entrez le mot de passe",
+          adminLoginBtn: "Connexion Admin",
+          genSectionTitle: "✨ Générer une nouvelle carte isolée (NFC / QR)",
+          genSectionSub: "Génère un lien unique non séquentiel avec signature de vérification prête à copier ou programmer.",
+          presetWaPlaceholder: "Numéro WhatsApp verrouillé (optionnel - indicatif pays)",
+          genCardBtn: "Générer une nouvelle carte",
+          copyNewUrlBtn: "Copier le lien de la nouvelle carte",
+          openNewCardLink: "Ouvrir la nouvelle carte",
+          inspectSectionTitle: "👁️ Afficher les fiches des cartes (Lecture seule)",
+          inspectSectionSub: "Afficher toutes les cartes enregistrées ou consulter une carte sans modifier les données.",
+          showAllCardsBtn: "Afficher toutes les cartes enregistrées",
+          inspectInputPlaceholder: "Entrez le nom de la personne ou l'ID de la carte",
+          inspectBtn: "Afficher la carte sélectionnée",
+          govSectionTitle: "⛔ Suspendre ou supprimer définitivement une carte (Admin)",
+          govSectionSub: "L'Admin peut suspendre/réactiver une carte ou la supprimer définitivement sans modifier les données.",
+          govTargetLabel: "ID de la carte cible",
+          govTargetPlaceholder: "Entrez l'ID complet de la carte",
+          govReasonLabel: "Motif de suspension (optionnel)",
+          govReasonPlaceholder: "Ex. : abonnement expiré ou perte déclarée",
+          suspendBtn: "Suspendre / Activer la carte",
+          deleteBtn: "Supprimer définitivement",
+          newAdminPassLabel: "🛡️ Changer le mot de passe Admin (Cloud) :",
+          newAdminPassPlaceholder: "Nouveau mot de passe Admin",
+          updateAdminPassBtn: "Mettre à jour le mot de passe",
+          invalidTitle: "Lien incomplet ou accès public non autorisé",
+          invalidDesc: "Pour protéger la confidentialité, aucune donnée par défaut ni dossier d'autre carte n'est affiché, et l'utilisateur ne peut pas créer ou copier un lien de nouvelle carte lui-même.",
+          privacyText: "Confidentialité stricte : ce lien affiche uniquement les données de cette carte.",
+          legalText: "Mentions légales : toutes les données saisies relèvent de la seule responsabilité du titulaire de la carte, sans responsabilité juridique ou médicale de l'entreprise ; l'administration se limite à la consultation et à la génération de nouvelles cartes.",
+          footerText: "Carte Intelligente • Identité Médicale et Suivi Cloud",
+          bloodLabel: "Groupe sanguin",
+          ageLabel: "Âge / Année de naissance",
+          cityLabel: "Région / Ville",
+          statusLabel: "État du suivi",
+          updatedLabel: "Dernière mise à jour",
+          statusActive: "Normal / Actif",
+          emergencyTitle: "Numéros d'urgence et contact rapide",
+          contact1Title: "Contact principal",
+          contact2Title: "Contact secondaire",
+          gpsBtn: "Envoyer ma position GPS actuelle",
+          waBtnDefault: "Envoyer le résumé via WhatsApp",
+          conditionsTitle: "Maladies chroniques et historique médical",
+          allergiesTitle: "Allergies (Médicaments / Aliments)",
+          medicationsTitle: "Médicaments réguliers et posologies",
+          notesTitle: "Notes secouristes et adresse",
+          qrTitle: "Code QR de la carte",
+          qrDesc: "Scannez avec l'appareil photo ou programmez sur un tag NFC pour ouvrir ce profil.",
+          copyFormattedBtn: "Copier les données formatées",
+          printBtn: "Imprimer la carte",
+          emptyValue: "Aucun"
+        }
+      };
+
+      function applyCardLanguage(langCode) {
+        const chosen = CARD_I18N[langCode] ? langCode : "ar";
+        const t = CARD_I18N[chosen];
+        document.documentElement.lang = t.lang;
+        document.documentElement.dir = t.dir;
+        document.title = t.title;
+
+        const langSelect = document.getElementById("cardLangSelect");
+        if (langSelect && langSelect.value !== chosen) {
+          langSelect.value = chosen;
+        }
+        const uLangSelect = document.getElementById("uEditCardLang");
+        if (uLangSelect) {
+          uLangSelect.value = chosen;
+        }
+
+        const headerBrand = document.querySelector("header h1 span:first-child");
+        const headerSub = document.querySelector("header h1 span:nth-child(2)");
+        const headerTag = document.querySelector("header p");
+        if (headerBrand) headerBrand.textContent = t.brandTitle;
+        if (headerSub) headerSub.textContent = t.brandSub;
+        if (headerTag) headerTag.textContent = t.brandTagline;
+
+        document.getElementById("toggleUserEditBtn").textContent = t.editBtn;
+        document.getElementById("toggleAdminBtn").textContent = t.adminBtn;
+
+        const invTitle = document.querySelector("#invalidLinkView h2");
+        const invDesc = document.querySelector("#invalidLinkView p");
+        if (invTitle) invTitle.textContent = t.invalidTitle;
+        if (invDesc) invDesc.textContent = t.invalidDesc;
+
+        const bottomSections = document.querySelectorAll("main > section:last-of-type > div");
+        if (bottomSections && bottomSections.length >= 2) {
+          const privBox = bottomSections[0];
+          const legBox = bottomSections[1];
+          const privStrong = privBox.querySelector("strong");
+          const legStrong = legBox.querySelector("strong");
+          if (privStrong) {
+            const pParts = t.privacyText.split(":");
+            privStrong.textContent = pParts[0] + ":";
+            privBox.childNodes[privBox.childNodes.length - 1].textContent = " " + pParts.slice(1).join(":").trim();
+          }
+          if (legStrong) {
+            const lParts = t.legalText.split(":");
+            legStrong.textContent = lParts[0] + ":";
+            legBox.childNodes[legBox.childNodes.length - 1].textContent = " " + lParts.slice(1).join(":").trim();
+          }
+        }
+
+        const footerEl = document.querySelector("footer");
+        if (footerEl) footerEl.textContent = t.footerText;
+
+        const bloodCardLabel = document.querySelector("#displayBloodType") ? document.querySelector("#displayBloodType").previousElementSibling : null;
+        if (bloodCardLabel) bloodCardLabel.textContent = t.bloodLabel;
+
+        const ageEl = document.getElementById("displayAge");
+        if (ageEl && ageEl.previousElementSibling) ageEl.previousElementSibling.textContent = t.ageLabel;
+
+        const cityEl = document.getElementById("displayCity");
+        if (cityEl && cityEl.previousElementSibling) cityEl.previousElementSibling.textContent = t.cityLabel;
+
+        const statusLblEl = document.getElementById("displayStatus");
+        if (statusLblEl && statusLblEl.previousElementSibling) statusLblEl.previousElementSibling.textContent = t.statusLabel;
+
+        const updLblEl = document.getElementById("displayUpdated");
+        if (updLblEl && updLblEl.previousElementSibling) updLblEl.previousElementSibling.textContent = t.updatedLabel;
+
+        if (!currentCardData.isLost && statusLblEl) {
+          statusLblEl.textContent = t.statusActive;
+        }
+
+        const c1Lbl = document.querySelector("#callPrimaryBtn .text-xs");
+        if (c1Lbl) c1Lbl.textContent = t.contact1Title;
+
+        const c2Lbl = document.querySelector("#callSecondaryBtn .text-xs");
+        if (c2Lbl) c2Lbl.textContent = t.contact2Title;
+
+        const gpsSpan = document.querySelector("#shareLocationBtn span:nth-child(2)");
+        if (gpsSpan) gpsSpan.textContent = t.gpsBtn;
+
+        const condHeading = document.querySelector("#displayConditions") ? document.querySelector("#displayConditions").previousElementSibling : null;
+        if (condHeading && condHeading.lastElementChild) condHeading.lastElementChild.textContent = t.conditionsTitle;
+
+        const algHeading = document.querySelector("#displayAllergies") ? document.querySelector("#displayAllergies").previousElementSibling : null;
+        if (algHeading && algHeading.lastElementChild) algHeading.lastElementChild.textContent = t.allergiesTitle;
+
+        const medHeading = document.querySelector("#displayMedications") ? document.querySelector("#displayMedications").previousElementSibling : null;
+        if (medHeading && medHeading.lastElementChild) medHeading.lastElementChild.textContent = t.medicationsTitle;
+
+        const notesHeading = document.querySelector("#displayNotes") ? document.querySelector("#displayNotes").previousElementSibling : null;
+        if (notesHeading && notesHeading.lastElementChild) notesHeading.lastElementChild.textContent = t.notesTitle;
+
+        document.getElementById("copyFormattedBtn").textContent = t.copyFormattedBtn;
+        document.getElementById("printCardBtn").textContent = t.printBtn;
+
+        // ترجمة عناصر لوحة الإدارة بالكامل عند تغيير اللغة
+        const adminH2 = document.querySelector("#adminSection h2");
+        const adminSubP = document.querySelector("#adminSection > div:first-child p");
+        const closeAdminBtn = document.getElementById("closeAdminBtn");
+        if (adminH2) adminH2.textContent = t.adminTitle;
+        if (adminSubP) adminSubP.textContent = t.adminSub;
+        if (closeAdminBtn) closeAdminBtn.textContent = t.closeBtn;
+
+        const adminLoginLbl = document.querySelector("#adminLoginBox label");
+        const adminPassInp = document.getElementById("adminPassInput");
+        const adminLoginBtn = document.getElementById("adminLoginBtn");
+        if (adminLoginLbl) adminLoginLbl.textContent = t.adminPassLabel;
+        if (adminPassInp) adminPassInp.placeholder = t.adminPassPlaceholder;
+        if (adminLoginBtn) adminLoginBtn.textContent = t.adminLoginBtn;
+
+        const panelBlocks = document.querySelectorAll("#adminPanelBody > div");
+        if (panelBlocks && panelBlocks.length >= 4) {
+          const genBlock = panelBlocks[0];
+          const genH3 = genBlock.querySelector("h3");
+          const genP = genBlock.querySelector("p");
+          if (genH3) genH3.textContent = t.genSectionTitle;
+          if (genP) genP.textContent = t.genSectionSub;
+
+          const inspBlock = panelBlocks[1];
+          const inspH3 = inspBlock.querySelector("h3");
+          const inspP = inspBlock.querySelector("p");
+          if (inspH3) inspH3.textContent = t.inspectSectionTitle;
+          if (inspP) inspP.textContent = t.inspectSectionSub;
+
+          const govBlock = panelBlocks[2];
+          const govH3 = govBlock.querySelector("h3");
+          const govP = govBlock.querySelector("p");
+          const govLabels = govBlock.querySelectorAll("label");
+          if (govH3) govH3.textContent = t.govSectionTitle;
+          if (govP) govP.textContent = t.govSectionSub;
+          if (govLabels[0]) govLabels[0].textContent = t.govTargetLabel;
+          if (govLabels[1]) govLabels[1].textContent = t.govReasonLabel;
+
+          const passBlock = panelBlocks[3];
+          const passLbl = passBlock.querySelector("label");
+          if (passLbl) passLbl.textContent = t.newAdminPassLabel;
+        }
+
+        const presetWaInp = document.getElementById("adminPresetRecipient");
+        const genCardBtn = document.getElementById("adminGenerateCardBtn");
+        const copyNewUrlBtn = document.getElementById("adminCopyNewUrlBtn");
+        const openNewCardLink = document.getElementById("adminOpenNewCardLink");
+        const showAllBtn = document.getElementById("adminShowAllCardsBtn");
+        const inspInp = document.getElementById("adminInspectCardId");
+        const inspBtn = document.getElementById("adminInspectBtn");
+        const govIdInp = document.getElementById("adminGovCardId");
+        const govReasonInp = document.getElementById("adminSuspendReasonInput");
+        const suspBtn = document.getElementById("adminSuspendCardBtn");
+        const delBtn = document.getElementById("adminDeleteCardBtn");
+        const newAdminPassInp = document.getElementById("newAdminPassInput");
+        const updAdminPassBtn = document.getElementById("updateAdminPassBtn");
+
+        if (presetWaInp) presetWaInp.placeholder = t.presetWaPlaceholder;
+        if (genCardBtn) genCardBtn.textContent = t.genCardBtn;
+        if (copyNewUrlBtn) copyNewUrlBtn.textContent = t.copyNewUrlBtn;
+        if (openNewCardLink) openNewCardLink.textContent = t.openNewCardLink;
+        if (showAllBtn) showAllBtn.textContent = t.showAllCardsBtn;
+        if (inspInp) inspInp.placeholder = t.inspectInputPlaceholder;
+        if (inspBtn) inspBtn.textContent = t.inspectBtn;
+        if (govIdInp) govIdInp.placeholder = t.govTargetPlaceholder;
+        if (govReasonInp) govReasonInp.placeholder = t.govReasonPlaceholder;
+        if (suspBtn) suspBtn.textContent = t.suspendBtn;
+        if (delBtn) delBtn.textContent = t.deleteBtn;
+        if (newAdminPassInp) newAdminPassInp.placeholder = t.newAdminPassPlaceholder;
+        if (updAdminPassBtn) updAdminPassBtn.textContent = t.updateAdminPassBtn;
+
+        // ترجمة قسم تعديل بيانات المستخدم بالكامل عند تغيير اللغة
+        const uH2 = document.querySelector("#userSection h2");
+        const uSubP = document.querySelector("#userSection > div:first-child p");
+        const closeUserBtn = document.getElementById("closeUserBtn");
+        if (uH2) uH2.textContent = t.userSecTitle;
+        if (uSubP) uSubP.textContent = t.userSecSub;
+        if (closeUserBtn) closeUserBtn.textContent = t.closeBtn;
+
+        const uLoginLbl = document.querySelector("#userLoginBox > label");
+        const uPassInp = document.getElementById("userPassInput");
+        const uLoginBtn = document.getElementById("userLoginBtn");
+        if (uLoginLbl && uLoginLbl.firstChild) {
+          uLoginLbl.firstChild.textContent = t.userPassPrompt + " (";
+        }
+        if (uPassInp) uPassInp.placeholder = t.userPassPlaceholder;
+        if (uLoginBtn) uLoginBtn.textContent = t.userLoginBtn;
+
+        const setElText = function (id, val) {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const lbl = el.previousElementSibling;
+          if (lbl && lbl.tagName === "LABEL") lbl.textContent = val;
+        };
+        setElText("uEditMedium", t.lblMedium);
+        setElText("uEditFullName", t.lblFullName);
+        setElText("uEditBloodType", t.lblBlood);
+        setElText("uEditAge", t.lblAge);
+        setElText("uEditCity", t.lblCity);
+        setElText("uEditCountryCode", t.lblCountryCode);
+        setElText("uEditCardLang", t.lblCardLang);
+        setElText("uEditTargetWhatsapp", t.lblTargetWa);
+        setElText("uEditContact1Name", t.lblC1Name);
+        setElText("uEditContact1Phone", t.lblC1Phone);
+        setElText("uEditContact2Name", t.lblC2Name);
+        setElText("uEditContact2Phone", t.lblC2Phone);
+        setElText("uEditConditions", t.lblConditions);
+        setElText("uEditAllergies", t.lblAllergies);
+        setElText("uEditMedications", t.lblMedications);
+        setElText("uEditNotes", t.lblNotes);
+        setElText("uEditLostMessage", t.lblLostToggle);
+        setElText("uEditNewPassword", t.lblNewPass);
+
+        if (document.getElementById("uEditFullName")) document.getElementById("uEditFullName").placeholder = t.phFullName;
+        if (document.getElementById("uEditAge")) document.getElementById("uEditAge").placeholder = t.phAge;
+        if (document.getElementById("uEditCity")) document.getElementById("uEditCity").placeholder = t.phCity;
+        if (document.getElementById("uEditTargetWhatsapp")) document.getElementById("uEditTargetWhatsapp").placeholder = t.phTargetWa;
+        if (document.getElementById("uEditContact1Name")) document.getElementById("uEditContact1Name").placeholder = t.phC1Name;
+        if (document.getElementById("uEditContact2Name")) document.getElementById("uEditContact2Name").placeholder = t.phC2Name;
+        if (document.getElementById("uEditConditions")) document.getElementById("uEditConditions").placeholder = t.phConditions;
+        if (document.getElementById("uEditAllergies")) document.getElementById("uEditAllergies").placeholder = t.phAllergies;
+        if (document.getElementById("uEditMedications")) document.getElementById("uEditMedications").placeholder = t.phMedications;
+        if (document.getElementById("uEditNotes")) document.getElementById("uEditNotes").placeholder = t.phNotes;
+        if (document.getElementById("uEditLostMessage")) document.getElementById("uEditLostMessage").placeholder = t.phLostMsg;
+        if (document.getElementById("uEditNewPassword")) document.getElementById("uEditNewPassword").placeholder = t.phNewPass;
+
+        const lostSpan = document.querySelector("#uEditIsLost") ? document.querySelector("#uEditIsLost").nextElementSibling : null;
+        if (lostSpan) lostSpan.textContent = t.lblLostToggle;
+
+
+        // ترجمة خيارات القوائم المنسدلة دون تغيير قيمها (values)
+        const mediumOptionsMap = {
+          ar: {
+            "كارت طوارئ ذكي": "كارت طوارئ ذكي (NFC / QR)",
+            "قلادة طوارئ": "قلادة طوارئ ذكية",
+            "ميدالية طوارئ": "ميدالية طوارئ ذكية",
+            "أسورة طوارئ": "أسورة طوارئ ذكية"
+          },
+          en: {
+            "كارت طوارئ ذكي": "Smart Emergency Card (NFC / QR)",
+            "قلادة طوارئ": "Smart Emergency Pendant",
+            "ميدالية طوارئ": "Smart Emergency Keychain",
+            "أسورة طوارئ": "Smart Emergency Bracelet"
+          },
+          fr: {
+            "كارت طوارئ ذكي": "Carte d'urgence intelligente (NFC / QR)",
+            "قلادة طوارئ": "Pendentif d'urgence intelligent",
+            "ميدالية طوارئ": "Porte-clés d'urgence intelligent",
+            "أسورة طوارئ": "Bracelet d'urgence intelligent"
+          }
+        };
+
+        const mediumSel = document.getElementById("uEditMedium");
+        if (mediumSel && mediumOptionsMap[chosen]) {
+          Array.from(mediumSel.options).forEach(function (opt) {
+            if (mediumOptionsMap[chosen][opt.value]) {
+              opt.textContent = mediumOptionsMap[chosen][opt.value];
+            }
+          });
+        }
+
+        const countryOptionsMap = {
+          ar: {
+            "": "إدخال يدوي / كامل (+...)",
+            "966": "+966 (السعودية)",
+            "20": "+20 (مصر)",
+            "971": "+971 (الإمارات)",
+            "965": "+965 (الكويت)",
+            "974": "+974 (قطر)",
+            "973": "+973 (البحرين)",
+            "968": "+968 (عُمان)",
+            "962": "+962 (الأردن)",
+            "961": "+961 (لبنان)",
+            "964": "+964 (العراق)",
+            "212": "+212 (المغرب)",
+            "213": "+213 (الجزائر)",
+            "216": "+216 (تونس)",
+            "1": "+1 (الولايات المتحدة / كندا)",
+            "44": "+44 (المملكة المتحدة)",
+            "49": "+49 (ألمانيا)",
+            "33": "+33 (فرنسا)",
+            "90": "+90 (تركيا)"
+          },
+          en: {
+            "": "Manual / Full International (+...)",
+            "966": "+966 (Saudi Arabia)",
+            "20": "+20 (Egypt)",
+            "971": "+971 (UAE)",
+            "965": "+965 (Kuwait)",
+            "974": "+974 (Qatar)",
+            "973": "+973 (Bahrain)",
+            "968": "+968 (Oman)",
+            "962": "+962 (Jordan)",
+            "961": "+961 (Lebanon)",
+            "964": "+964 (Iraq)",
+            "212": "+212 (Morocco)",
+            "213": "+213 (Algeria)",
+            "216": "+216 (Tunisia)",
+            "1": "+1 (USA / Canada)",
+            "44": "+44 (United Kingdom)",
+            "49": "+49 (Germany)",
+            "33": "+33 (France)",
+            "90": "+90 (Turkey)"
+          },
+          fr: {
+            "": "Saisie manuelle / International (+...)",
+            "966": "+966 (Arabie saoudite)",
+            "20": "+20 (Égypte)",
+            "971": "+971 (Émirats arabes unis)",
+            "965": "+965 (Koweït)",
+            "974": "+974 (Qatar)",
+            "973": "+973 (Bahreïn)",
+            "968": "+968 (Oman)",
+            "962": "+962 (Jordanie)",
+            "961": "+961 (Liban)",
+            "964": "+964 (Irak)",
+            "212": "+212 (Maroc)",
+            "213": "+213 (Algérie)",
+            "216": "+216 (Tunisie)",
+            "1": "+1 (États-Unis / Canada)",
+            "44": "+44 (Royaume-Uni)",
+            "49": "+49 (Allemagne)",
+            "33": "+33 (France)",
+            "90": "+90 (Turquie)"
+          }
+        };
+
+        const ccSel = document.getElementById("uEditCountryCode");
+        if (ccSel && countryOptionsMap[chosen]) {
+          Array.from(ccSel.options).forEach(function (opt) {
+            if (countryOptionsMap[chosen][opt.value] !== undefined) {
+              opt.textContent = countryOptionsMap[chosen][opt.value];
+            }
+          });
+        }
+
+        const uSaveBtn = document.querySelector("#userForm button[type='submit']");
+        if (uSaveBtn) uSaveBtn.textContent = t.saveUserBtn;
+
+      }
+
+      document.getElementById("cardLangSelect").addEventListener("change", function () {
+        const nextLang = this.value || "ar";
+        currentCardData.cardLang = nextLang;
+        applyCardLanguage(nextLang);
+      });
+
+      document.getElementById("uEditCardLang").addEventListener("change", function () {
+        const nextLang = this.value || "ar";
+        currentCardData.cardLang = nextLang;
+        applyCardLanguage(nextLang);
+      });
+
+      function sanitizeText(val, maxLen) {
+        return String(val || "")
+          .replace(/[\u0000-\u001F\u007F]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, maxLen);
+      }
+
+      function normalizePhoneWithCountry(rawPhone, selectedCode) {
+        let digits = String(rawPhone || "").replace(/\D/g, "");
+        if (!digits) return "";
+        if (digits.startsWith("00")) {
+          digits = digits.slice(2);
+        }
+        const codeDigits = String(selectedCode || "").replace(/\D/g, "");
+        if (codeDigits && !digits.startsWith(codeDigits)) {
+          digits = digits.replace(/^0+/, "");
+          digits = codeDigits + digits;
+        }
+        if (digits.length < 7 || digits.length > 15) return "";
+        return digits;
+      }
+
+      function extractRecipientFromUrl() {
+        try {
+          const sp = new URLSearchParams(window.location.search || "");
+          const keys = ["to", "wa", "phone", "recipient", "num"];
+          for (let i = 0; i < keys.length; i++) {
+            const val = sp.get(keys[i]);
+            if (val && val.trim()) {
+              return normalizePhoneWithCountry(val, "");
+            }
+          }
+          const hashStr = String(window.location.hash || "").replace(/^#/, "");
+          if (hashStr) {
+            const direct = normalizePhoneWithCountry(hashStr, "");
+            if (direct) return direct;
+            const hp = new URLSearchParams(hashStr.includes("=") ? hashStr : ("to=" + encodeURIComponent(hashStr)));
+            for (let i = 0; i < keys.length; i++) {
+              const val = hp.get(keys[i]);
+              if (val && val.trim()) {
+                return normalizePhoneWithCountry(val, "");
+              }
+            }
+          }
+        } catch (e) {}
+        return "";
+      }
+
+      function buildEmptyPrivateCard(cardId) {
+        return {
+          cardId: cardId,
+          cardLang: "ar",
+          medium: "كارت طوارئ ذكي",
+          fullName: "حامل الكارت الذكي",
+          bloodType: "--",
+          age: "غير محدد",
+          city: "غير محدد",
+          countryCode: "",
+          contact1Name: "جهة الطوارئ الأولى",
+          contact1Phone: "",
+          contact2Name: "جهة الطوارئ الثانية",
+          contact2Phone: "",
+          targetWhatsapp: "",
+          conditions: "لا توجد بيانات مسجلة بعد",
+          allergies: "لا توجد بيانات مسجلة بعد",
+          medications: "لا توجد بيانات مسجلة بعد",
+          notes: "اضغط على (تعديل بياناتي) لإدخال بياناتك الشخصية والطبية.",
+          isLost: false,
+          lostMessage: "تنبيه: حامل هذا الكارت مُبلَّغ عن فقدانه. يرجى التواصل فوراً مع الأهل أو مشاركة موقعك.",
+          userPassword: "1234",
+          userPasswordHash: "",
+          isSuspended: false,
+          suspendedReason: "تم تعليق عرض وتعديل بيانات هذا الكارت حالياً. يرجى التواصل مع إدارة الكارت الذكي لإعادة التفعيل.",
+          updatedAtText: new Date().toLocaleDateString("ar")
+        };
+      }
+
+      function fromFirestoreFields(fields) {
+        if (!fields) return {};
+        const out = {};
+        const entries = Object.entries(fields);
+        for (let i = 0; i < entries.length; i++) {
+          const k = entries[i][0];
+          const v = entries[i][1];
+          if ("stringValue" in v) out[k] = v.stringValue;
+          else if ("booleanValue" in v) out[k] = v.booleanValue;
+          else if ("integerValue" in v) out[k] = Number(v.integerValue);
+          else if ("doubleValue" in v) out[k] = Number(v.doubleValue);
+          else if ("mapValue" in v && v.mapValue.fields) out[k] = fromFirestoreFields(v.mapValue.fields);
+        }
+        return out;
+      }
+
+      function toFirestoreFields(obj) {
+        const fields = {};
+        const entries = Object.entries(obj);
+        for (let i = 0; i < entries.length; i++) {
+          const k = entries[i][0];
+          const v = entries[i][1];
+          if (v === null || v === undefined || typeof v === "function" || (typeof v === "number" && isNaN(v))) continue;
+          if (typeof v === "boolean") fields[k] = { booleanValue: v };
+          else if (typeof v === "number") {
+            fields[k] = Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+          } else if (typeof v === "object") {
+            fields[k] = { mapValue: { fields: toFirestoreFields(v) } };
+          } else {
+            fields[k] = { stringValue: String(v) };
+          }
+        }
+        return fields;
+      }
+
+      async function sha256Hex(text) {
+        const clean = String(text || "");
+        try {
+          if (window.crypto && window.crypto.subtle) {
+            const msgBuffer = new TextEncoder().encode(clean);
+            const hashBuffer = await window.crypto.subtle.digest("SHA-256", msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+          }
+        } catch (e) {}
+        let h = 2166136261;
+        for (let i = 0; i < clean.length; i++) {
+          h ^= clean.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return "fnv1a_" + (h >>> 0).toString(16);
+      }
+
+      function getBasePageUrl() {
+        const href = String(window.location.href || "");
+        const noHash = href.split("#")[0];
+        return noHash.split("?")[0];
+      }
+
+      function buildPrivateShareUrl(cardId, sig, presetTo, personName) {
+        const lockedTo = presetTo || extractRecipientFromUrl();
+        const cleanPerson = sanitizeText(personName || "", 100);
+        let url = getBasePageUrl() + "?id=" + encodeURIComponent(cardId);
+        if (cleanPerson && cleanPerson !== "حامل الكارت الذكي") {
+          url += "&name=" + encodeURIComponent(cleanPerson);
+        }
+        if (sig) {
+          url += "&sig=" + encodeURIComponent(sig);
+        }
+        if (lockedTo) {
+          url += "&to=" + encodeURIComponent(lockedTo);
+        }
+        return url;
+      }
+
+      function buildWhatsAppSummaryMessage(d) {
+        const cardUrl = buildPrivateShareUrl(d.cardId || currentCardId, currentAccessSig, "");
+        return [
+          "*بطاقة الطوارئ الذكية — " + d.fullName + "*",
+          "------------------------",
+          "• *نوع الوسيط:* " + (d.medium || "كارت طوارئ ذكي"),
+          "• *فصيلة الدم:* " + (d.bloodType || "--"),
+          "• *العمر:* " + (d.age || "--") + " | *المنطقة / المدينة:* " + (d.city || "--"),
+          "• *الأمراض المزمنة:* " + (d.conditions || "لا يوجد"),
+          "• *الحساسية:* " + (d.allergies || "لا يوجد"),
+          "• *الأدوية المنتظمة:* " + (d.medications || "لا يوجد"),
+          "• *ملاحظات:* " + (d.notes || "لا يوجد"),
+          "• *طوارئ (1):* " + (d.contact1Name || "") + " (" + (d.contact1Phone || "--") + ")",
+          "• *طوارئ (2):* " + (d.contact2Name || "") + " (" + (d.contact2Phone || "--") + ")",
+          "• *الرابط الخاص:* " + cardUrl,
+          "------------------------"
+        ].join("\n");
+      }
+
+      function resolveEffectiveWhatsAppRecipient(d) {
+        const urlRecipient = extractRecipientFromUrl();
+        if (urlRecipient) return { phone: urlRecipient, fromUrl: true };
+        const savedRecipient = normalizePhoneWithCountry(d.targetWhatsapp, d.countryCode || "");
+        if (savedRecipient) return { phone: savedRecipient, fromUrl: false };
+        const primaryRecipient = normalizePhoneWithCountry(d.contact1Phone, d.countryCode || "");
+        if (primaryRecipient) return { phone: primaryRecipient, fromUrl: false };
+        return { phone: "", fromUrl: false };
+      }
+
+      function renderCard(data) {
+        const base = buildEmptyPrivateCard(currentCardId);
+        const d = Object.assign({}, base, data);
+        currentCardData = d;
+
+        const invalidLinkView = document.getElementById("invalidLinkView");
+        const suspendedView = document.getElementById("suspendedView");
+        const publicView = document.getElementById("publicView");
+        const lostBanner = document.getElementById("lostBanner");
+        const toggleUserEditBtn = document.getElementById("toggleUserEditBtn");
+
+        if (!currentCardId) {
+          invalidLinkView.classList.remove("hidden");
+          suspendedView.classList.add("hidden");
+          publicView.classList.add("hidden");
+          lostBanner.classList.add("hidden");
+          toggleUserEditBtn.classList.add("hidden");
+          const qtBtn = document.getElementById("quickTryCardBtn");
+          if (qtBtn) qtBtn.classList.remove("hidden");
+          document.getElementById("userSection").classList.add("hidden");
+          return;
+        }
+
+        invalidLinkView.classList.add("hidden");
+
+        if (d.isSuspended) {
+          suspendedView.classList.remove("hidden");
+          publicView.classList.add("hidden");
+          lostBanner.classList.add("hidden");
+          toggleUserEditBtn.classList.add("hidden");
+          const qtBtn = document.getElementById("quickTryCardBtn");
+          if (qtBtn) qtBtn.classList.remove("hidden");
+          document.getElementById("userSection").classList.add("hidden");
+          document.getElementById("suspendedCardId").textContent = "معزول / محمي";
+          document.getElementById("suspendedReasonText").textContent = d.suspendedReason || base.suspendedReason;
+        } else {
+          suspendedView.classList.add("hidden");
+          publicView.classList.remove("hidden");
+          toggleUserEditBtn.classList.remove("hidden");
+          const qtBtn = document.getElementById("quickTryCardBtn");
+          if (qtBtn) qtBtn.classList.add("hidden");
+
+          const displayStatus = document.getElementById("displayStatus");
+          if (d.isLost) {
+            lostBanner.classList.remove("hidden");
+            document.getElementById("lostMessageText").textContent = d.lostMessage || base.lostMessage;
+            displayStatus.textContent = "🚨 حالة فقدان / طوارئ";
+            displayStatus.className = "font-extrabold text-sm text-red-600 mt-0.5";
+          } else {
+            lostBanner.classList.add("hidden");
+            displayStatus.textContent = "طبيعي / نشط";
+            displayStatus.className = "font-bold text-sm text-emerald-700 mt-0.5";
+          }
+        }
+
+        applyCardLanguage(d.cardLang || "ar");
+        if (document.getElementById("displayCardId")) document.getElementById("displayCardId").textContent = "معزول ومؤمّن";
+        if (document.getElementById("displayMediumBadge")) document.getElementById("displayMediumBadge").textContent = d.medium || "كارت طوارئ ذكي";
+        if (document.getElementById("userLoginCardIdLabel")) document.getElementById("userLoginCardIdLabel").textContent = "الكارت الخاص";
+        if (document.getElementById("displayFullName")) document.getElementById("displayFullName").textContent = d.fullName || "";
+        if (document.getElementById("displayBloodType")) document.getElementById("displayBloodType").textContent = d.bloodType || "--";
+        if (document.getElementById("displayAge")) document.getElementById("displayAge").textContent = d.age || "--";
+        if (document.getElementById("displayCity")) document.getElementById("displayCity").textContent = d.city || "--";
+        if (document.getElementById("displayUpdated")) document.getElementById("displayUpdated").textContent = normalizeDisplayDateTime(d.updatedAtText);
+
+        if (document.getElementById("displayContact1Name")) document.getElementById("displayContact1Name").textContent = d.contact1Name || "جهة الاتصال الأولى";
+        if (document.getElementById("displayContact1Phone")) document.getElementById("displayContact1Phone").textContent = d.contact1Phone || "--";
+        if (document.getElementById("callPrimaryBtn")) document.getElementById("callPrimaryBtn").href = d.contact1Phone ? "tel:+" + d.contact1Phone.replace(/\D/g, "") : "#";
+
+        if (document.getElementById("displayContact2Name")) document.getElementById("displayContact2Name").textContent = d.contact2Name || "جهة الاتصال الثانية";
+        if (document.getElementById("displayContact2Phone")) document.getElementById("displayContact2Phone").textContent = d.contact2Phone || "--";
+        if (document.getElementById("callSecondaryBtn")) document.getElementById("callSecondaryBtn").href = d.contact2Phone ? "tel:+" + d.contact2Phone.replace(/\D/g, "") : "#";
+
+        if (document.getElementById("displayConditions")) document.getElementById("displayConditions").textContent = d.conditions || "لا يوجد";
+        if (document.getElementById("displayAllergies")) document.getElementById("displayAllergies").textContent = d.allergies || "لا يوجد";
+        if (document.getElementById("displayMedications")) document.getElementById("displayMedications").textContent = d.medications || "لا يوجد";
+        if (document.getElementById("displayNotes")) document.getElementById("displayNotes").textContent = d.notes || "لا يوجد";
+
+        const waInfo = resolveEffectiveWhatsAppRecipient(d);
+        const waBtn = document.getElementById("sendWhatsappSummaryBtn");
+        const waLabel = document.getElementById("sendWhatsappBtnLabel");
+        const urlNotice = document.getElementById("urlRecipientNotice");
+        const encodedWaMsg = encodeURIComponent(buildWhatsAppSummaryMessage(d).slice(0, 1800));
+
+        if (waInfo.phone) {
+          waBtn.href = "https://wa.me/" + waInfo.phone + "?text=" + encodedWaMsg;
+          waLabel.textContent = "إرسال نسخة عبر واتساب (+" + waInfo.phone + ")";
+        } else {
+          waBtn.href = "https://wa.me/?text=" + encodedWaMsg;
+          waLabel.textContent = "إرسال نسخة عبر واتساب";
+        }
+
+        if (waInfo.fromUrl) {
+          urlNotice.textContent = "🔒 تم تحديد رقم واتساب المستلم من الرابط (+" + waInfo.phone + ") ولا يمكن تعديله من الصفحة.";
+          urlNotice.classList.remove("hidden");
+        } else {
+          urlNotice.classList.add("hidden");
+        }
+
+        (document.getElementById("uEditMedium") || {}).value = d.medium || "كارت طوارئ ذكي";
+        (document.getElementById("uEditFullName") || {}).value = d.fullName === "حامل الكارت الذكي" ? "" : (d.fullName || "");
+        (document.getElementById("uEditBloodType") || {}).value = (d.bloodType && d.bloodType !== "--") ? d.bloodType : "O+";
+        (document.getElementById("uEditAge") || {}).value = d.age === "غير محدد" ? "" : (d.age || "");
+        (document.getElementById("uEditCity") || {}).value = d.city === "غير محدد" ? "" : (d.city || "");
+        (document.getElementById("uEditCountryCode") || {}).value = d.countryCode || "";
+        (document.getElementById("uEditContact1Name") || {}).value = d.contact1Name === "جهة الطوارئ الأولى" ? "" : (d.contact1Name || "");
+        (document.getElementById("uEditContact1Phone") || {}).value = d.contact1Phone || "";
+        (document.getElementById("uEditContact2Name") || {}).value = d.contact2Name === "جهة الطوارئ الثانية" ? "" : (d.contact2Name || "");
+        (document.getElementById("uEditContact2Phone") || {}).value = d.contact2Phone || "";
+        (document.getElementById("uEditConditions") || {}).value = d.conditions === "لا توجد بيانات مسجلة بعد" ? "" : (d.conditions || "");
+        (document.getElementById("uEditAllergies") || {}).value = d.allergies === "لا توجد بيانات مسجلة بعد" ? "" : (d.allergies || "");
+        (document.getElementById("uEditMedications") || {}).value = d.medications === "لا توجد بيانات مسجلة بعد" ? "" : (d.medications || "");
+        (document.getElementById("uEditNotes") || {}).value = d.notes === "اضغط على (تعديل بياناتي) لإدخال بياناتك الشخصية والطبية." ? "" : (d.notes || "");
+        const uLostEl = document.getElementById("uEditIsLost");
+        if (uLostEl) uLostEl.checked = Boolean(d.isLost);
+        (document.getElementById("uEditLostMessage") || {}).value = d.lostMessage || "";
+        document.getElementById("uEditNewPassword").value = "";
+
+        const uTargetInput = document.getElementById("uEditTargetWhatsapp");
+        const uTargetCodeSelect = document.getElementById("uEditCountryCode");
+        const uTargetHint = document.getElementById("uEditTargetWhatsappHint");
+        const lockedUrlPhone = extractRecipientFromUrl();
+        if (lockedUrlPhone) {
+          uTargetInput.value = "+" + lockedUrlPhone;
+          uTargetInput.readOnly = true;
+          uTargetCodeSelect.disabled = true;
+          uTargetInput.classList.add("bg-slate-100");
+          uTargetHint.textContent = "تم تمرير هذا الرقم في الرابط وهو مقفل ضد التعديل.";
+        } else {
+          uTargetInput.value = d.targetWhatsapp ? ("+" + d.targetWhatsapp) : "";
+          uTargetInput.readOnly = false;
+          uTargetCodeSelect.disabled = false;
+          uTargetInput.classList.remove("bg-slate-100");
+          uTargetHint.textContent = "اختر كود البلد أعلاه واكتب الرقم أو اكتب الرقم كاملاً بالرمز الدولي.";
+        }
+      }
+
+      document.getElementById("uEditCountryCode").addEventListener("change", function () {
+        const code = this.value;
+        const waInput = document.getElementById("uEditTargetWhatsapp");
+        const c1Input = document.getElementById("uEditContact1Phone");
+        const c2Input = document.getElementById("uEditContact2Phone");
+        if (!code) return;
+
+        [waInput, c1Input, c2Input].forEach(function (inp) {
+          if (!inp || inp.readOnly) return;
+          const digits = inp.value.replace(/\D/g, "");
+          if (!digits) {
+            inp.value = "+" + code + " ";
+          } else if (!digits.startsWith(code)) {
+            inp.value = "+" + code + digits.replace(/^0+/, "");
+          }
+        });
+      });
+
+      function generateQR(cardId, sig) {
+        const qrContainer = document.getElementById("qrcode");
+        qrContainer.innerHTML = "";
+        if (!cardId || !sig || typeof QRCode === "undefined") return;
+        const targetUrl = buildPrivateShareUrl(cardId, sig, "");
+        new QRCode(qrContainer, {
+          text: targetUrl,
+          width: 116,
+          height: 116,
+          colorDark: "#002e1a",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+
+      function saveLocalCardBackup(cardId, dataObj) {
+        try {
+          if (!cardId) return;
+          localStorage.setItem("smart_card_data_" + cardId, JSON.stringify(dataObj));
+          localStorage.setItem("smart_card_latest_id", cardId);
+        } catch (e) {}
+      }
+
+      function loadLocalCardBackup(cardId) {
+        try {
+          if (!cardId) return null;
+          const raw = localStorage.getItem("smart_card_data_" + cardId);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      async function saveCardToCloud(cardId, dataObj) {
+        const cleanId = String(cardId || "").trim();
+        if (!cleanId) {
+          throw new Error("معرّف الكارت غير محدد.");
+        }
+        saveLocalCardBackup(cleanId, dataObj);
+        const url = FIRESTORE_BASE + "/" + encodeURIComponent(cleanId) + "?key=" + API_KEY;
+        const res = await fetch(url, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fields: toFirestoreFields(dataObj) })
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          if (res.status === 403) {
+            throw new Error("HTTP 403 (صلاحيات Firestore Rules تمنع الكتابة السحابية — افتح Rules في Firebase واجعل allow read, write: if true)");
+          }
+          throw new Error("HTTP " + res.status + ": " + errText);
+        }
+        return await res.json();
+      }
+
+
+      async function findCardByPersonName(targetName) {
+        const wantedKey = normalizePersonNameKey(targetName);
+        if (!wantedKey) return null;
+        const res = await fetch(FIRESTORE_BASE + "?pageSize=100&key=" + API_KEY, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const json = await res.json();
+        const docs = Array.isArray(json.documents) ? json.documents : [];
+        for (let i = 0; i < docs.length; i++) {
+          const doc = docs[i];
+          const parts = String(doc.name || "").split("/");
+          const docId = parts[parts.length - 1] || "";
+          const parsed = fromFirestoreFields(doc.fields);
+          const candidateName = parsed.fullName || "";
+          if (normalizePersonNameKey(candidateName) === wantedKey) {
+            return { docId: docId, data: parsed };
+          }
+        }
+        return null;
+      }
+
+      async function validateAndInitPrivateLink() {
+        const rawParamId = (urlParams.get("id") || "").replace(/\.+$/, "").trim();
+        const rawPersonName = extractPersonNameFromUrl();
+        let urlSig = extractUrlToken();
+
+        // الوصول إلى الكارت باسم الشخص عبر ?name=...
+        if (rawPersonName) {
+          try {
+            const matched = await findCardByPersonName(rawPersonName);
+            const expectedNameSig = await computeNameAccessSig(rawPersonName);
+            const expectedIdSig = matched && matched.docId ? await computeCardAccessSig(matched.docId) : "";
+            const validSig = !urlSig || urlSig === expectedNameSig || (expectedIdSig && urlSig === expectedIdSig);
+
+            if (matched && validSig) {
+              let finalId = matched.docId;
+              let finalData = matched.data;
+              if (isLegacySimpleId(finalId)) {
+                const migrated = await migrateLegacyCardToComplexId(finalId, finalData);
+                finalId = migrated.newId;
+                finalData = migrated.payload;
+              }
+              const sigToUse = await computeCardAccessSig(finalId);
+              currentCardId = finalId;
+              currentAccessSig = sigToUse;
+              renderCard(finalData);
+              generateQR(currentCardId, currentAccessSig);
+              syncBadge.textContent = "تم فتح الكارت باسم الشخص";
+              syncBadge.className = "hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold";
+
+              setInterval(function () {
+                const adminVisible = !document.getElementById("adminSection").classList.contains("hidden");
+                const userVisible = !document.getElementById("userSection").classList.contains("hidden");
+                if (!adminVisible && !userVisible && currentCardId) {
+                  loadCardFromCloud(currentCardId, true);
+                }
+              }, 15000);
+              return;
+            }
+          } catch (e) {}
+        }
+
+        // إذا تم فتح رابط بمعرّف قديم بسيط مثل 004، نتحقق إن كان موجوداً في السحابة لنرحّله تلقائياً إلى معرّف معقد (حروف وأرقام)
+        if (rawParamId && isLegacySimpleId(rawParamId)) {
+          try {
+            const checkUrl = FIRESTORE_BASE + "/" + encodeURIComponent(rawParamId) + "?key=" + API_KEY;
+            const checkRes = await fetch(checkUrl, { cache: "no-store" });
+            if (checkRes.ok) {
+              const docJson = await checkRes.json();
+              const parsedOld = fromFirestoreFields(docJson.fields);
+              const migrated = await migrateLegacyCardToComplexId(rawParamId, parsedOld);
+              const newSig = await computeCardAccessSig(migrated.newId);
+              const upgradedUrl = buildPrivateShareUrl(migrated.newId, newSig, "");
+              try {
+                if (window.history && typeof window.history.replaceState === "function") {
+                  window.history.replaceState({}, "", upgradedUrl);
+                }
+              } catch (e) {}
+              currentCardId = migrated.newId;
+              currentAccessSig = newSig;
+              renderCard(migrated.payload);
+              generateQR(currentCardId, currentAccessSig);
+              syncBadge.textContent = "تم تأمين الرابط بمعرّف معقد";
+              syncBadge.className = "hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold";
+              return;
+            }
+          } catch (e) {}
+        }
+
+        const rawId = extractRawCardIdFromUrl();
+
+        if (!rawId) {
+          currentCardId = "";
+          currentAccessSig = "";
+          renderCard({});
+          syncBadge.textContent = "رابط غير مكتمل أو غير معزول";
+          syncBadge.className = "hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold";
+          return;
+        }
+
+        const expectedSig = await computeCardAccessSig(rawId);
+        if (!urlSig) {
+          urlSig = expectedSig;
+        }
+
+        currentCardId = rawId;
+        currentAccessSig = expectedSig;
+        renderCard(buildEmptyPrivateCard(currentCardId));
+        await loadCardFromCloud(currentCardId, false);
+
+        setInterval(function () {
+          const adminVisible = !document.getElementById("adminSection").classList.contains("hidden");
+          const userVisible = !document.getElementById("userSection").classList.contains("hidden");
+          if (!adminVisible && !userVisible && currentCardId) {
+            loadCardFromCloud(currentCardId, true);
+          }
+        }, 15000);
+      }
+
+      async function loadCardFromCloud(cardId, silent) {
+        if (!cardId) return;
+        generateQR(cardId, currentAccessSig);
+        if (!silent) {
+          syncBadge.textContent = "جاري المزامنة...";
+          syncBadge.className = "hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold";
+        }
+
+        try {
+          const url = FIRESTORE_BASE + "/" + encodeURIComponent(cardId) + "?key=" + API_KEY;
+          const res = await fetch(url, { cache: "no-store" });
+
+          if (res.status === 404) {
+            const localSaved = loadLocalCardBackup(cardId);
+            if (localSaved) {
+              renderCard(localSaved);
+              try {
+                await saveCardToCloud(cardId, localSaved);
+                syncBadge.textContent = "متصل أونلاين بـ Firebase Firestore";
+                syncBadge.className = "hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold";
+              } catch (eSync) {
+                syncBadge.textContent = "محفوظ محلياً (بانتظار صلاحيات السحابة)";
+                syncBadge.className = "hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold";
+              }
+              return;
+            }
+            const emptyPrivate = buildEmptyPrivateCard(cardId);
+            renderCard(emptyPrivate);
+            syncBadge.textContent = "كارت خاص جديد جاهز للتفعيل";
+            syncBadge.className = "hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold";
+            return;
+          }
+
+          if (!res.ok) {
+            throw new Error("HTTP " + res.status);
+          }
+
+          const docJson = await res.json();
+          const parsed = fromFirestoreFields(docJson.fields);
+          saveLocalCardBackup(cardId, parsed);
+          renderCard(parsed);
+
+          syncBadge.textContent = "متصل أونلاين بـ Firebase Firestore";
+          syncBadge.className = "hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold";
+        } catch (err) {
+          const localFallback = loadLocalCardBackup(cardId);
+          if (localFallback) {
+            renderCard(localFallback);
+          } else if (!silent) {
+            renderCard(buildEmptyPrivateCard(cardId));
+          }
+          syncBadge.textContent = "تعذر الاتصال السحابي (" + err.message + ")";
+          syncBadge.className = "hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-red-500/20 text-red-300 border border-red-500/40 font-semibold";
+        }
+      }
+
+      applyCardLanguage("ar");
+      validateAndInitPrivateLink();
+
+      async function handleUserLogin() {
+        if (!currentCardId) return;
+        if (document.getElementById("botTrapField").value.trim()) return;
+        if (currentCardData.isSuspended) {
+          document.getElementById("userLoginError").textContent = "هذا الحساب موقوف من قِبل الإدارة.";
+          document.getElementById("userLoginError").classList.remove("hidden");
+          return;
+        }
+        const val = document.getElementById("userPassInput").value.trim();
+        if (!val) {
+          document.getElementById("userLoginError").textContent = "يرجى إدخال كلمة المرور.";
+          document.getElementById("userLoginError").classList.remove("hidden");
+          return;
+        }
+
+        const enteredHash = await sha256Hex(val);
+        const enteredFast = fastHashSync(val);
+        const storedHash = (currentCardData.userPasswordHash || "").trim();
+        const legacyPlain = (currentCardData.userPassword || "1234").trim();
+
+        const isValid = storedHash
+          ? (enteredHash === storedHash || enteredFast === storedHash)
+          : (val === legacyPlain);
+
+        if (isValid) {
+          document.getElementById("userLoginBox").classList.add("hidden");
+          document.getElementById("userForm").classList.remove("hidden");
+          document.getElementById("userLoginError").classList.add("hidden");
+        } else {
+          document.getElementById("userLoginError").textContent = "كلمة المرور غير صحيحة.";
+          document.getElementById("userLoginError").classList.remove("hidden");
+        }
+      }
+
+      document.getElementById("userLoginBtn").addEventListener("click", handleUserLogin);
+      document.getElementById("userPassInput").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleUserLogin();
+        }
+      });
+
+      function fastHashSync(text) {
+        const clean = String(text || "");
+        let h = 2166136261;
+        for (let i = 0; i < clean.length; i++) {
+          h ^= clean.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return "fnv1a_" + (h >>> 0).toString(16);
+      }
+
+      function safeVal(id) {
+        const el = document.getElementById(id);
+        return el ? el.value : "";
+      }
+
+      document.getElementById("userForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!currentCardId) {
+          const fromUrl = extractRawCardIdFromUrl();
+          if (fromUrl) {
+            currentCardId = fromUrl;
+          } else {
+            currentCardId = generateComplexCardId();
+            currentAccessSig = fastHashSync("SIG::" + currentCardId);
+          }
+        }
+        if (document.getElementById("botTrapField").value.trim()) return;
+        if (currentCardData && currentCardData.isSuspended) {
+          alert("عذراً، هذا الحساب موقوف من قِبل الإدارة ولا يمكن تعديله.");
+          return;
+        }
+
+        const submitBtn = this.querySelector("button[type='submit']");
+        const updatedFb = document.getElementById("uSaveFeedback");
+        const newPassRaw = safeVal("uEditNewPassword").trim();
+
+        let finalPasswordHash = (currentCardData && currentCardData.userPasswordHash) || "";
+        if (newPassRaw) {
+          finalPasswordHash = fastHashSync(newPassRaw);
+        } else if (!finalPasswordHash) {
+          finalPasswordHash = fastHashSync((currentCardData && currentCardData.userPassword) || "1234");
+        }
+
+        const selectedCountryCode = sanitizeText(safeVal("uEditCountryCode"), 6);
+        const lockedUrlPhone = extractRecipientFromUrl();
+        const rawWaInput = sanitizeText(safeVal("uEditTargetWhatsapp"), 25);
+        const normalizedWa = lockedUrlPhone || normalizePhoneWithCountry(rawWaInput, selectedCountryCode);
+
+        const rawC1 = sanitizeText(safeVal("uEditContact1Phone"), 25);
+        const rawC2 = sanitizeText(safeVal("uEditContact2Phone"), 25);
+        const normC1 = normalizePhoneWithCountry(rawC1, selectedCountryCode) || rawC1;
+        const normC2 = normalizePhoneWithCountry(rawC2, selectedCountryCode) || rawC2;
+
+        const payload = Object.assign({}, currentCardData, {
+          cardId: currentCardId,
+          cardLang: sanitizeText(safeVal("uEditCardLang"), 10) || "ar",
+          medium: sanitizeText(safeVal("uEditMedium"), 40) || "كارت طوارئ ذكي",
+          fullName: sanitizeText(safeVal("uEditFullName"), 100) || "حامل الكارت الذكي",
+          bloodType: sanitizeText(safeVal("uEditBloodType"), 10) || "O+",
+          age: sanitizeText(safeVal("uEditAge"), 30) || "غير محدد",
+          city: sanitizeText(safeVal("uEditCity"), 80) || "غير محدد",
+          countryCode: selectedCountryCode,
+          targetWhatsapp: normalizedWa,
+          contact1Name: sanitizeText(safeVal("uEditContact1Name"), 80) || "جهة الطوارئ الأولى",
+          contact1Phone: normC1,
+          contact2Name: sanitizeText(safeVal("uEditContact2Name"), 80) || "جهة الطوارئ الثانية",
+          contact2Phone: normC2,
+          conditions: sanitizeText(safeVal("uEditConditions"), 300) || "لا يوجد",
+          allergies: sanitizeText(safeVal("uEditAllergies"), 300) || "لا يوجد",
+          medications: sanitizeText(safeVal("uEditMedications"), 400) || "لا يوجد",
+          notes: sanitizeText(safeVal("uEditNotes"), 400) || "لا يوجد",
+          isLost: Boolean(document.getElementById("uEditIsLost") && document.getElementById("uEditIsLost").checked),
+          lostMessage: sanitizeText(safeVal("uEditLostMessage"), 250),
+          userPasswordHash: finalPasswordHash,
+          userPassword: "",
+          updatedAtText: formatCleanDateTime(new Date())
+        });
+
+        saveLocalCardBackup(currentCardId, payload);
+        lastUserSaveAt = Date.now();
+        renderCard(payload);
+        generateQR(currentCardId, currentAccessSig);
+
+        if (updatedFb) {
+          updatedFb.textContent = newPassRaw
+            ? "✅ تم حفظ التعديلات وتحديث كلمة المرور بنجاح!"
+            : "✅ تم حفظ بياناتك بنجاح!";
+          updatedFb.className = "text-xs font-bold text-emerald-700";
+          updatedFb.classList.remove("hidden");
+          setTimeout(function () { updatedFb.classList.add("hidden"); }, 5000);
+        }
+        if (submitBtn) submitBtn.disabled = false;
+
+        try {
+          const url = FIRESTORE_BASE + "/" + encodeURIComponent(currentCardId) + "?key=" + API_KEY;
+          fetch(url, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ fields: toFirestoreFields(payload) })
+          }).catch(function () {});
+        } catch (e) {}
+      });
+
+      async function handleAdminLogin() {
+        if (document.getElementById("botTrapField").value.trim()) return;
+        const enteredPass = document.getElementById("adminPassInput").value.trim();
+        const errEl = document.getElementById("adminLoginError");
+        const statusEl = document.getElementById("adminLoginStatus");
+
+        if (!enteredPass) {
+          errEl.textContent = "يرجى إدخال كلمة المرور.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        errEl.classList.add("hidden");
+        statusEl.classList.remove("hidden");
+
+        try {
+          const res = await fetch(ADMIN_CONFIG_URL + "?key=" + API_KEY, { cache: "no-store" });
+
+          if (res.status === 404) {
+            const initialHash = await sha256Hex("1979good");
+            await fetch(ADMIN_CONFIG_URL + "?key=" + API_KEY, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                fields: {
+                  passwordHash: { stringValue: initialHash },
+                  updatedAt: { stringValue: new Date().toISOString() }
+                }
+              })
+            });
+            const enteredHash = await sha256Hex(enteredPass);
+            statusEl.classList.add("hidden");
+            if (enteredHash === initialHash) {
+              document.getElementById("adminLoginBox").classList.add("hidden");
+              document.getElementById("adminPanelBody").classList.remove("hidden");
+              if (currentCardId) { document.getElementById("adminInspectCardId").value = currentCardId; document.getElementById("adminGovCardId").value = currentCardId; }
+            } else {
+              errEl.textContent = "كلمة المرور غير صحيحة.";
+              errEl.classList.remove("hidden");
+            }
+            return;
+          }
+
+          if (!res.ok) {
+            throw new Error("HTTP " + res.status);
+          }
+
+          const docJson = await res.json();
+          const cfg = fromFirestoreFields(docJson.fields);
+          const enteredHash = await sha256Hex(enteredPass);
+          statusEl.classList.add("hidden");
+
+          const isMatch = (cfg.passwordHash && enteredHash === cfg.passwordHash) ||
+                          (cfg.password && enteredPass === cfg.password);
+
+          if (isMatch) {
+            document.getElementById("adminLoginBox").classList.add("hidden");
+            document.getElementById("adminPanelBody").classList.remove("hidden");
+            if (currentCardId) { document.getElementById("adminInspectCardId").value = currentCardId; document.getElementById("adminGovCardId").value = currentCardId; }
+            errEl.classList.add("hidden");
+          } else {
+            errEl.textContent = "كلمة المرور غير صحيحة.";
+            errEl.classList.remove("hidden");
+          }
+        } catch (err) {
+          statusEl.classList.add("hidden");
+          errEl.textContent = "تعذر التحقق من كلمة المرور (" + err.message + ")";
+          errEl.classList.remove("hidden");
+        }
+      }
+
+      document.getElementById("adminLoginBtn").addEventListener("click", handleAdminLogin);
+      document.getElementById("adminPassInput").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleAdminLogin();
+        }
+      });
+
+      document.getElementById("adminGenerateCardBtn").addEventListener("click", async function () {
+        const newId = generateComplexCardId();
+        const sig = await computeCardAccessSig(newId);
+        const rawPresetTo = sanitizeText(document.getElementById("adminPresetRecipient").value, 25);
+        const cleanPresetTo = normalizePhoneWithCountry(rawPresetTo, "");
+        const newUrl = buildPrivateShareUrl(newId, sig, cleanPresetTo);
+
+        document.getElementById("adminGeneratedIdText").textContent = newId;
+        document.getElementById("adminGeneratedUrlInput").value = newUrl;
+        document.getElementById("adminGeneratedUrlDisplay").textContent = newUrl;
+        document.getElementById("adminOpenNewCardLink").href = newUrl;
+        document.getElementById("adminNewCardResult").classList.remove("hidden");
+
+        try {
+          const initialDoc = buildEmptyPrivateCard(newId);
+          if (cleanPresetTo) initialDoc.targetWhatsapp = cleanPresetTo;
+          initialDoc.updatedAtText = formatCleanDateTime(new Date());
+          await saveCardToCloud(newId, initialDoc);
+        } catch (errCreate) {
+          alert("تم توليد الرابط لكن تعذر تسجيل الكارت مبدئياً في السحابة: " + errCreate.message);
+        }
+
+        const qrBox = document.getElementById("adminNewCardQr");
+        qrBox.innerHTML = "";
+        if (typeof QRCode !== "undefined") {
+          new QRCode(qrBox, {
+            text: newUrl,
+            width: 110,
+            height: 110,
+            colorDark: "#002e1a",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        }
+      });
+
+      document.getElementById("adminCopyNewUrlBtn").addEventListener("click", async function () {
+        const val = document.getElementById("adminGeneratedUrlInput").value;
+        if (!val) return;
+        try {
+          await navigator.clipboard.writeText(val);
+          alert("تم نسخ رابط الكارت الجديد بنجاح:\n" + val);
+        } catch (e) {
+          prompt("انسخ رابط الكارت الجديد:", val);
+        }
+      });
+
+      let currentInspectedUrl = "";
+      async function populateReadonlyFileBox(requestedId, rawObj, presetUrl) {
+        const d = Object.assign({}, buildEmptyPrivateCard(requestedId), rawObj);
+        const sig = await computeCardAccessSig(requestedId);
+        currentInspectedUrl = presetUrl || buildPrivateShareUrl(requestedId, sig, "", d.fullName || "");
+        document.getElementById("roFullName").textContent = d.fullName || "--";
+        document.getElementById("roCardId").textContent = d.cardId || requestedId;
+        document.getElementById("roMedium").textContent = d.medium || "--";
+        document.getElementById("roBloodType").textContent = d.bloodType || "--";
+        document.getElementById("roAge").textContent = d.age || "--";
+        document.getElementById("roCity").textContent = d.city || "--";
+        document.getElementById("roUpdated").textContent = normalizeDisplayDateTime(d.updatedAtText);
+        document.getElementById("roContact1").textContent = (d.contact1Name || "") + " (" + (d.contact1Phone || "--") + ")";
+        document.getElementById("roContact2").textContent = (d.contact2Name || "") + " (" + (d.contact2Phone || "--") + ")";
+        document.getElementById("roWhatsapp").textContent = d.targetWhatsapp ? ("+" + d.targetWhatsapp) : "--";
+        document.getElementById("roConditions").textContent = d.conditions || "لا يوجد";
+        document.getElementById("roAllergies").textContent = d.allergies || "لا يوجد";
+        document.getElementById("roMedications").textContent = d.medications || "لا يوجد";
+        document.getElementById("roNotes").textContent = d.notes || "لا يوجد";
+        document.getElementById("roLostStatus").textContent = d.isLost ? ("🚨 مُفعّل (" + (d.lostMessage || "") + ")") : "طبيعي";
+
+        const gpsRow = document.getElementById("roGpsRow");
+        if (d.lastGps && d.lastGps.lat && d.lastGps.lng) {
+          gpsRow.classList.remove("hidden");
+          document.getElementById("roGpsLink").href = "https://www.google.com/maps?q=" + d.lastGps.lat + "," + d.lastGps.lng;
+        } else {
+          gpsRow.classList.add("hidden");
+        }
+
+        document.getElementById("adminReadonlyFileBox").classList.remove("hidden");
+      }
+
+      document.getElementById("adminInspectBtn").addEventListener("click", async function () {
+        const requestedId = sanitizeText(document.getElementById("adminInspectCardId").value, 50).toUpperCase();
+        const statusEl = document.getElementById("adminInspectStatus");
+        const fileBox = document.getElementById("adminReadonlyFileBox");
+        if (!requestedId) return;
+
+        statusEl.classList.remove("hidden");
+        statusEl.textContent = "جاري جلب بيانات الملف للاطلاع...";
+        fileBox.classList.add("hidden");
+
+        try {
+          let parsed = null;
+          let finalId = requestedId;
+          const url = FIRESTORE_BASE + "/" + encodeURIComponent(requestedId) + "?key=" + API_KEY;
+          const res = await fetch(url, { cache: "no-store" });
+          if (res.ok) {
+            const docJson = await res.json();
+            parsed = fromFirestoreFields(docJson.fields);
+          } else {
+            const byName = await findCardByPersonName(document.getElementById("adminInspectCardId").value.trim());
+            if (byName) {
+              finalId = byName.docId;
+              parsed = byName.data;
+            } else if (res.status === 404) {
+              statusEl.textContent = "هذا الكارت أو الاسم لم يتم العثور عليه في قاعدة البيانات.";
+              return;
+            } else {
+              throw new Error("HTTP " + res.status);
+            }
+          }
+          if (isLegacySimpleId(requestedId)) {
+            const migrated = await migrateLegacyCardToComplexId(requestedId, parsed);
+            finalId = migrated.newId;
+            parsed = migrated.payload;
+            document.getElementById("adminInspectCardId").value = finalId;
+            document.getElementById("adminGovCardId").value = finalId;
+          }
+          statusEl.classList.add("hidden");
+          populateReadonlyFileBox(finalId, parsed);
+        } catch (err) {
+          statusEl.textContent = "تعذر الاطلاع على الملف (" + err.message + ")";
+        }
+      });
+
+      async function migrateLegacyCardToComplexId(oldId, parsedData) {
+        const newComplexId = generateComplexCardId();
+        const newPayload = Object.assign({}, parsedData, {
+          cardId: newComplexId,
+          updatedAtText: formatCleanDateTime(new Date())
+        });
+        const createUrl = FIRESTORE_BASE + "/" + encodeURIComponent(newComplexId) + "?key=" + API_KEY;
+        const createRes = await fetch(createUrl, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fields: toFirestoreFields(newPayload) })
+        });
+        if (!createRes.ok) {
+          throw new Error("فشل إنشاء المعرّف المعقد للكارت " + oldId);
+        }
+        const delUrl = FIRESTORE_BASE + "/" + encodeURIComponent(oldId) + "?key=" + API_KEY;
+        await fetch(delUrl, { method: "DELETE" });
+        return { newId: newComplexId, payload: newPayload };
+      }
+
+      // إظهار جميع الكروت المسجلة في السحابة للإدارة (قراءة فقط دون أي تغيير) + تحويل الأرقام القديمة تلقائياً إلى أرقام معقدة
+      document.getElementById("adminShowAllCardsBtn").addEventListener("click", async function () {
+        const statusEl = document.getElementById("adminInspectStatus");
+        const dirBox = document.getElementById("adminCardsDirectoryBox");
+        statusEl.classList.remove("hidden");
+        statusEl.textContent = "جاري تحميل الكروت المسجلة للاطلاع...";
+        dirBox.innerHTML = "";
+        dirBox.classList.add("hidden");
+
+        try {
+          const res = await fetch(FIRESTORE_BASE + "?pageSize=100&key=" + API_KEY, { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const json = await res.json();
+          const docs = Array.isArray(json.documents) ? json.documents : [];
+
+          if (!docs.length) {
+            statusEl.textContent = "لا توجد كروت مسجلة في قاعدة البيانات حالياً.";
+            return;
+          }
+
+          statusEl.classList.add("hidden");
+          dirBox.classList.remove("hidden");
+
+          for (let idx = 0; idx < docs.length; idx++) {
+            const doc = docs[idx];
+            const parts = String(doc.name || "").split("/");
+            let rawDocId = parts[parts.length - 1] || "--";
+            let d = fromFirestoreFields(doc.fields);
+
+            if (isLegacySimpleId(rawDocId)) {
+              try {
+                const migrated = await migrateLegacyCardToComplexId(rawDocId, d);
+                rawDocId = migrated.newId;
+                d = migrated.payload;
+              } catch (e) {}
+            }
+
+            const docSig = await computeCardAccessSig(rawDocId);
+            const docPrivateUrl = buildPrivateShareUrl(rawDocId, docSig, "", d.fullName || "");
+
+            const item = document.createElement("div");
+            item.className = "bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs";
+
+            const infoDiv = document.createElement("div");
+            infoDiv.className = "space-y-0.5 min-w-0 flex-1";
+            const titleEl = document.createElement("div");
+            titleEl.className = "font-black text-slate-900 truncate";
+            titleEl.textContent = (d.fullName || "بدون اسم") + " • فصيلة: " + (d.bloodType || "--");
+            const idEl = document.createElement("div");
+            idEl.className = "ltr-num text-[11px] text-slate-500 font-bold break-all";
+            idEl.textContent = rawDocId + (d.city ? (" — " + d.city) : "");
+            infoDiv.appendChild(titleEl);
+            infoDiv.appendChild(idEl);
+
+            const copyCardLinkBtn = document.createElement("button");
+            copyCardLinkBtn.type = "button";
+            copyCardLinkBtn.className = "bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-3 py-1.5 rounded-lg text-xs cursor-pointer";
+            copyCardLinkBtn.textContent = "نسخ رابط الكارت";
+            copyCardLinkBtn.addEventListener("click", async function () {
+              try {
+                await navigator.clipboard.writeText(docPrivateUrl);
+                alert("تم نسخ رابط الكارت بنجاح:\n" + docPrivateUrl);
+              } catch (e) {
+                prompt("انسخ رابط الكارت التالي:", docPrivateUrl);
+              }
+            });
+
+            const viewBtn = document.createElement("button");
+            viewBtn.type = "button";
+            viewBtn.className = "bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs cursor-pointer";
+            viewBtn.textContent = "اطلاع على الملف";
+            viewBtn.addEventListener("click", function () {
+              document.getElementById("adminInspectCardId").value = rawDocId;
+              document.getElementById("adminGovCardId").value = rawDocId;
+              populateReadonlyFileBox(rawDocId, d, docPrivateUrl);
+              document.getElementById("adminReadonlyFileBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+            });
+
+            const quickDelBtn = document.createElement("button");
+            quickDelBtn.type = "button";
+            quickDelBtn.className = "bg-red-700 hover:bg-red-800 text-white font-bold px-3 py-1.5 rounded-lg text-xs cursor-pointer";
+            quickDelBtn.textContent = "حذف";
+            quickDelBtn.addEventListener("click", function () {
+              document.getElementById("adminGovCardId").value = rawDocId;
+              executeImmediateCardDelete(rawDocId, item);
+            });
+
+            const btnGroup = document.createElement("div");
+            btnGroup.className = "flex flex-wrap items-center gap-1.5";
+            btnGroup.appendChild(copyCardLinkBtn);
+            btnGroup.appendChild(viewBtn);
+            btnGroup.appendChild(quickDelBtn);
+
+            item.appendChild(infoDiv);
+            item.appendChild(btnGroup);
+            dirBox.appendChild(item);
+          }
+        } catch (err) {
+          statusEl.textContent = "تعذر إظهار الكروت (" + err.message + ")";
+        }
+      });
+
+
+      // إيقاف أو إعادة تفعيل الكارت من الإدارة دون تعديل بيانات المستخدم
+      document.getElementById("adminSuspendCardBtn").addEventListener("click", async function () {
+        const targetId = String(document.getElementById("adminGovCardId").value || "").trim().toUpperCase().slice(0, 140);
+        const reasonVal = sanitizeText(document.getElementById("adminSuspendReasonInput").value, 200) || "تم إيقاف الكارت مؤقتاً من قِبل الإدارة.";
+        const statusEl = document.getElementById("adminGovStatusMsg");
+        statusEl.classList.remove("hidden");
+
+        if (!targetId) {
+          statusEl.className = "text-xs font-bold text-red-700";
+          statusEl.textContent = "يرجى إدخال معرّف الكارت أولاً.";
+          return;
+        }
+
+        statusEl.className = "text-xs font-bold text-slate-700";
+        statusEl.textContent = "جاري فحص وتحديث حالة الكارت...";
+
+        try {
+          const docUrl = FIRESTORE_BASE + "/" + encodeURIComponent(targetId) + "?key=" + API_KEY;
+          const checkRes = await fetch(docUrl, { cache: "no-store" });
+          if (checkRes.status === 404) {
+            statusEl.className = "text-xs font-bold text-red-700";
+            statusEl.textContent = "الكارت غير موجود في قاعدة البيانات.";
+            return;
+          }
+          if (!checkRes.ok) throw new Error("HTTP " + checkRes.status);
+
+          const docJson = await checkRes.json();
+          const currentDoc = fromFirestoreFields(docJson.fields);
+          const nextSuspendedState = !Boolean(currentDoc.isSuspended);
+
+          const patchUrl = FIRESTORE_BASE + "/" + encodeURIComponent(targetId) +
+            "?updateMask.fieldPaths=isSuspended&updateMask.fieldPaths=suspendedReason&key=" + API_KEY;
+
+          const patchRes = await fetch(patchUrl, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              fields: toFirestoreFields({
+                isSuspended: nextSuspendedState,
+                suspendedReason: nextSuspendedState ? reasonVal : ""
+              })
+            })
+          });
+          if (!patchRes.ok) throw new Error("HTTP " + patchRes.status);
+
+          statusEl.className = "text-xs font-bold text-emerald-700";
+          statusEl.textContent = nextSuspendedState
+            ? "تم إيقاف الكارت (" + targetId + ") بنجاح."
+            : "تم إعادة تفعيل الكارت (" + targetId + ") بنجاح.";
+
+          if (targetId === currentCardId) {
+            renderCard(Object.assign({}, currentCardData, {
+              isSuspended: nextSuspendedState,
+              suspendedReason: nextSuspendedState ? reasonVal : ""
+            }));
+          }
+        } catch (err) {
+          statusEl.className = "text-xs font-bold text-red-700";
+          statusEl.textContent = "تعذر تحديث حالة الكارت (" + err.message + ")";
+        }
+      });
+
+      // حذف الكارت نهائياً من قاعدة البيانات من قِبل الإدارة
+      document.getElementById("roCopyLinkBtn").addEventListener("click", async function () {
+        if (!currentInspectedUrl) return;
+        const box = document.getElementById("roLinkStandaloneBox");
+        const txt = document.getElementById("roLinkStandaloneText");
+        if (box && txt) {
+          txt.textContent = currentInspectedUrl;
+          box.classList.remove("hidden");
+        }
+        try {
+          await navigator.clipboard.writeText(currentInspectedUrl);
+          alert("تم نسخ رابط الكارت بنجاح:\n" + currentInspectedUrl);
+        } catch (e) {
+          prompt("انسخ رابط الكارت التالي:", currentInspectedUrl);
+        }
+      });
+
+      document.getElementById("roDirectDeleteBtn").addEventListener("click", function () {
+        const shownId = document.getElementById("roCardId").textContent.trim();
+        if (!shownId || shownId === "--") return;
+        document.getElementById("adminGovCardId").value = shownId;
+        document.getElementById("adminDeleteCardBtn").click();
+      });
+
+      async function executeImmediateCardDelete(exactCardId, rowElementToRemove) {
+        const rawInput = exactCardId || document.getElementById("adminGovCardId").value || "";
+        const targetId = String(rawInput).trim().slice(0, 180);
+        const statusEl = document.getElementById("adminGovStatusMsg");
+        statusEl.classList.remove("hidden");
+
+        if (!targetId) {
+          statusEl.className = "text-xs font-bold text-red-700";
+          statusEl.textContent = "يرجى إدخال معرّف الكارت المراد حذفه.";
+          return;
+        }
+
+        statusEl.className = "text-xs font-bold text-slate-700";
+        statusEl.textContent = "جاري حذف الكارت مباشرة...";
+
+        try {
+          const candidates = [targetId];
+          const upperCandidate = targetId.toUpperCase();
+          if (upperCandidate !== targetId) candidates.push(upperCandidate);
+          if (targetId.indexOf("%") !== -1) {
+            try {
+              const decoded = decodeURIComponent(targetId);
+              if (candidates.indexOf(decoded) === -1) candidates.push(decoded);
+            } catch (e) {}
+          }
+
+          let deletedOk = false;
+          let lastHttpErr = "";
+
+          for (let i = 0; i < candidates.length; i++) {
+            const cand = candidates[i];
+            const delUrl = FIRESTORE_BASE + "/" + encodeURIComponent(cand) + "?key=" + API_KEY;
+            const delRes = await fetch(delUrl, { method: "DELETE" });
+            if (delRes.ok) {
+              deletedOk = true;
+              break;
+            }
+            if (delRes.status !== 404) {
+              const errBody = await delRes.text();
+              lastHttpErr = "HTTP " + delRes.status + " - " + errBody;
+            }
+          }
+
+          if (lastHttpErr && !deletedOk) {
+            throw new Error(lastHttpErr);
+          }
+
+          if (!deletedOk) {
+            statusEl.className = "text-xs font-bold text-amber-800";
+            statusEl.textContent = "الكارت غير موجود أو تم حذفه مسبقاً.";
+            if (rowElementToRemove && rowElementToRemove.parentNode) {
+              rowElementToRemove.parentNode.removeChild(rowElementToRemove);
+            }
+            return;
+          }
+
+          statusEl.className = "text-xs font-bold text-emerald-700";
+          statusEl.textContent = "تم حذف الكارت (" + targetId + ") مباشرة بنجاح.";
+
+          if (rowElementToRemove && rowElementToRemove.parentNode) {
+            rowElementToRemove.parentNode.removeChild(rowElementToRemove);
+          }
+
+          const fileBox = document.getElementById("adminReadonlyFileBox");
+          if (fileBox && document.getElementById("roCardId").textContent.trim() === targetId) {
+            fileBox.classList.add("hidden");
+          }
+
+          if (targetId === currentCardId) {
+            renderCard(buildEmptyPrivateCard(currentCardId));
+          }
+        } catch (err) {
+          statusEl.className = "text-xs font-bold text-red-700";
+          statusEl.textContent = "تعذر حذف الكارت (" + err.message + ")";
+        }
+      }
+
+      document.getElementById("adminDeleteCardBtn").addEventListener("click", function () {
+        executeImmediateCardDelete(document.getElementById("adminGovCardId").value, null);
+      });
+
+      document.getElementById("updateAdminPassBtn").addEventListener("click", async function () {
+        const newPass = document.getElementById("newAdminPassInput").value.trim();
+        if (!newPass || newPass.length < 4) {
+          alert("يرجى كتابة كلمة مرور جديدة لا تقل عن 4 أحرف أو أرقام.");
+          return;
+        }
+        try {
+          const newHash = await sha256Hex(newPass);
+          const res = await fetch(ADMIN_CONFIG_URL + "?key=" + API_KEY, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              fields: {
+                passwordHash: { stringValue: newHash },
+                updatedAt: { stringValue: new Date().toISOString() }
+              }
+            })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          document.getElementById("newAdminPassInput").value = "";
+          const fb = document.getElementById("adminPassFeedback");
+          fb.classList.remove("hidden");
+          setTimeout(function () { fb.classList.add("hidden"); }, 4000);
+        } catch (err) {
+          alert("حدث خطأ أثناء تحديث كلمة مرور الإدارة: " + err.message);
+        }
+      });
+
+      document.getElementById("shareLocationBtn").addEventListener("click", function () {
+        if (!currentCardId) return;
+        const statusEl = document.getElementById("gpsStatusMsg");
+        statusEl.classList.remove("hidden");
+        if (!navigator.geolocation) {
+          statusEl.textContent = "المتصفح لا يدعم تحديد الموقع الجغرافي.";
+          return;
+        }
+        statusEl.textContent = "جاري تحديد إحداثيات موقعك بدقة...";
+        navigator.geolocation.getCurrentPosition(
+          async function (pos) {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            const timeStr = new Date().toLocaleString("ar");
+            const mapsUrl = "https://www.google.com/maps?q=" + lat + "," + lng;
+
+            try {
+              const url = FIRESTORE_BASE + "/" + encodeURIComponent(currentCardId) + "?updateMask.fieldPaths=lastGps&key=" + API_KEY;
+              await fetch(url, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  fields: toFirestoreFields({ lastGps: { lat: lat, lng: lng, time: timeStr } })
+                })
+              });
+            } catch (e) {}
+
+            statusEl.innerHTML = '✅ تم تسجيل الموقع بنجاح! <a href="' + mapsUrl + '" target="_blank" rel="noopener noreferrer" class="underline font-bold text-blue-700">فتح على الخريطة</a>';
+
+            const waInfo = resolveEffectiveWhatsAppRecipient(currentCardData);
+            if (waInfo.phone) {
+              const msg = encodeURIComponent("مرحباً، لقد مسحت الكارت الذكي وهذا موقعي الحالي للمساعدة:\n" + mapsUrl);
+              window.open("https://wa.me/" + waInfo.phone + "?text=" + msg, "_blank");
+            }
+          },
+          function () {
+            statusEl.textContent = "تعذر الحصول على الموقع. يرجى تفعيل GPS في الهاتف والمحاولة مرة أخرى.";
+          },
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      });
+
+
+      document.getElementById("copyFormattedBtn").addEventListener("click", async function () {
+        if (!currentCardId) return;
+        const formatted = buildWhatsAppSummaryMessage(currentCardData);
+        try {
+          await navigator.clipboard.writeText(formatted);
+          alert("تم نسخ البيانات منسقة باسم (" + (currentCardData.fullName || currentCardId) + ") بنجاح.");
+        } catch (e) {
+          prompt("انسخ البيانات المنسقة:", formatted);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
